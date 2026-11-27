@@ -11,6 +11,18 @@ function Sos() {
   const [status, setStatus] = useState("");
   const [message, setMessage] = useState("");
   const [locationLink, setLocationLink] = useState("");
+  const [sosCountdown, setSosCountdown] = useState(null);
+  const [sosCallReady, setSosCallReady] = useState(false);
+  useEffect(() => {
+    if (sosCountdown === null) return undefined;
+    const timer = window.setTimeout(() => {
+      if (sosCountdown <= 1) {
+        setSosCountdown(null);
+        setSosCallReady(true);
+      } else setSosCountdown(sosCountdown - 1);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [sosCountdown]);
   async function copyMessage(withLocation) {
     let text = "EMERGENCY! I need immediate help. Please send assistance.";
     if (withLocation && navigator.geolocation) {
@@ -49,7 +61,7 @@ function Sos() {
   return <Localize><>
     <section className="hero emergency-hero">
       <div><span className="eyebrow">NEED HELP NOW?</span><h2>Emergency help</h2><p>Call the national emergency number or choose a service below.</p></div>
-      <a className="sos-button" href={`tel:${CONTACTS.find((c) => c.primary)?.number || "112"}`}><span aria-hidden>☎</span> CALL SOS <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></a>
+      <div className="sos-action">{sosCallReady ? <a className="sos-button" href={`tel:${CONTACTS.find((c) => c.primary)?.number || "112"}`}><span aria-hidden>☎</span> TAP TO CALL <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></a> : <button className="sos-button" type="button" onClick={() => { setSosCallReady(false); setSosCountdown(3); }} aria-label="Start a three-second countdown before opening the emergency dialer"><span aria-live="assertive">{sosCountdown ?? "☎"}</span>{sosCountdown === null ? <>CALL SOS <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></> : <>GET READY<small>112</small></>}</button>}{sosCountdown !== null && <button className="ghost sos-cancel" type="button" onClick={() => setSosCountdown(null)}>Cancel</button>}{sosCallReady && <p className="sos-call-hint">Tap the button to open your phone dialer, then tap Call. <button className="ghost sos-cancel" type="button" onClick={() => setSosCallReady(false)}>Cancel</button></p>}</div>
     </section>
     <section><h2>Emergency numbers</h2><ul className="contacts">{CONTACTS.map((c) => <li key={c.number}><a className={c.primary ? "call primary" : "call"} href={`tel:${c.number}`}><span>{tx(c.label)}{c.note && <small>{tx(c.note)}</small>}</span><strong>{c.number}</strong></a></li>)}</ul></section>
     <section className="panel"><h2>Generate an SOS message</h2><p>Copy a ready-made distress message to share with family or responders.</p><div className="row"><button onClick={() => copyMessage(true)}>Copy with my location</button><button className="ghost" onClick={() => copyMessage(false)}>Copy message only</button></div><p role="status" className="status">{status}</p>{message && <pre className="msg">{message}</pre>}<div className="row"><button className="ghost" onClick={shareLocation}>Share my location</button></div>{locationLink && <p className="status"><a href={locationLink} target="_blank" rel="noreferrer">Open my location in Maps</a></p>}</section>
