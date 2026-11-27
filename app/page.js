@@ -266,6 +266,11 @@ export default function Home() {
   const [voiceStatus, setVoiceStatus] = useState("");
   const [handsFree, setHandsFree] = useState(false);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const [medicineQuestion, setMedicineQuestion] = useState("");
+  const [medicineImage, setMedicineImage] = useState("");
+  const [medicineAnswer, setMedicineAnswer] = useState("");
+  const [medicineError, setMedicineError] = useState("");
+  const [medicineLoading, setMedicineLoading] = useState(false);
   const handsFreeRef = useRef(false);
   const introSpeakingRef = useRef(false);
   const recognitionRef = useRef(null);
@@ -336,6 +341,40 @@ export default function Home() {
     if (handsFreeRef.current) { handsFreeRef.current = false; setHandsFree(false); recognitionRef.current?.stop(); setListening(false); speak("Hands-free mode is off."); return; }
     handsFreeRef.current = true; setHandsFree(true); startVoiceAssistant(true);
   }
+  async function prepareMedicinePhoto(file) {
+    setMedicineAnswer(""); setMedicineError("");
+    if (!file) { setMedicineImage(""); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+      setMedicineError("Choose a JPG, PNG, or WebP photo under 12 MB."); setMedicineImage(""); return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+      setMedicineImage(canvas.toDataURL("image/jpeg", 0.82));
+    } catch { setMedicineError("I couldn’t read that photo. Try a clear JPG, PNG, or WebP image."); setMedicineImage(""); }
+  }
+  async function askMedicineAI(event) {
+    event.preventDefault();
+    if ((!medicineQuestion.trim() && !medicineImage) || medicineLoading) return;
+    setMedicineLoading(true); setMedicineError(""); setMedicineAnswer("");
+    try {
+      const response = await fetch("/api/medicine-ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: medicineQuestion.trim(), image: medicineImage || undefined, language: lang }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Medicine AI is unavailable right now.");
+      setMedicineAnswer(data.answer || "I couldn’t prepare an answer. Please try again.");
+    } catch (error) { setMedicineError(error.message || "Medicine AI is unavailable right now."); }
+    finally { setMedicineLoading(false); }
+  }
+  function readMedicineAnswer() {
+    if (!medicineAnswer || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(medicineAnswer);
+    utterance.lang = lang === "or" ? "or-IN" : lang === "hi" ? "hi-IN" : "en-IN";
+    window.speechSynthesis.speak(utterance);
+  }
   useEffect(() => {
     if (!accessibilityOpen) return undefined;
     function closeOnEscape(event) { if (event.key === "Escape") setAccessibilityOpen(false); }
@@ -348,5 +387,5 @@ export default function Home() {
   useEffect(() => { document.documentElement.lang = LANGUAGES.find((item) => item.code === lang)?.document || "en"; try { localStorage.setItem("saferoute-language", lang); } catch {} }, [lang]);
   useEffect(() => { if (new URLSearchParams(window.location.search).has("notification")) setTab("radar"); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
-  return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>{accessibilityOpen && <div className="accessibility-backdrop" onMouseDown={() => setAccessibilityOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="accessibility-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setAccessibilityOpen(false)} aria-label="Close accessibility options">×</button><span className="accessibility-picture" aria-hidden="true">🧑‍🦽</span><span className="eyebrow">ACCESSIBILITY</span><h2 id="accessibility-title">Hands-free voice access</h2><p>Choose this option to use SafeRoutePlus with voice commands.</p><button className="accessibility-enable" onClick={activateHandsFree}>{handsFree ? "Turn off voice mode" : "Enable voice mode"}</button><p className="accessibility-hint">Your browser will ask for microphone access the first time. After you allow it, the assistant will say “Hi, healer” and listen for commands. Say “stop voice mode” to turn it off.</p></aside></div>}<header className="top"><a className="brand" href="#home" onClick={() => setTab("sos")} onDoubleClick={(event) => { event.preventDefault(); toggleHandsFreeMode(); }} title="Double-click S+ to toggle hands-free mode" aria-label="SafeRoutePlus. Double-click to toggle hands-free voice mode."><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "■ Stop" : "🎙 Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "day"} mode`}>{theme === "light" ? "☾" : "☀"}<span>{theme === "light" ? "Dark" : "Day"}</span></button></div></header>{voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"✚",radar:"⌖",guides:"▤",kit:"✓",about:"ⓘ"}[id]}</span>{label}</button>)}</nav></></Localize></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>{accessibilityOpen && <div className="accessibility-backdrop" onMouseDown={() => setAccessibilityOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="accessibility-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setAccessibilityOpen(false)} aria-label="Close accessibility options">×</button><span className="accessibility-picture" aria-hidden="true">🧑‍🦽</span><span className="eyebrow">ACCESSIBILITY</span><h2 id="accessibility-title">Hands-free voice access</h2><p>Choose this option to use SafeRoutePlus with voice commands.</p><button className="accessibility-enable" onClick={activateHandsFree}>{handsFree ? "Turn off voice mode" : "Enable voice mode"}</button><p className="accessibility-hint">Your browser will ask for microphone access the first time. After you allow it, the assistant will say “Hi, healer” and listen for commands. Say “stop voice mode” to turn it off.</p><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h3>Medicine AI</h3><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading the label…" : "Ask Medicine AI"}</button></form>{medicineError && <p className="medicine-error" role="alert">{medicineError}</p>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button></div>}<p className="medicine-disclaimer">Your photo and question are sent to an AI service to create an answer. Crop out personal details. Medicine photos can be misread. Check the printed name with a parent or guardian and pharmacist. Do not take medicine based only on this answer. General health information only; not a diagnosis or personal dose.</p></section></aside></div>}<header className="top"><a className="brand" href="#home" onClick={() => setTab("sos")} onDoubleClick={(event) => { event.preventDefault(); toggleHandsFreeMode(); }} title="Double-click S+ to toggle hands-free mode" aria-label="SafeRoutePlus. Double-click to toggle hands-free voice mode."><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "■ Stop" : "🎙 Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "day"} mode`}>{theme === "light" ? "☾" : "☀"}<span>{theme === "light" ? "Dark" : "Day"}</span></button></div></header>{voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"✚",radar:"⌖",guides:"▤",kit:"✓",about:"ⓘ"}[id]}</span>{label}</button>)}</nav></></Localize></LanguageContext.Provider>;
 }

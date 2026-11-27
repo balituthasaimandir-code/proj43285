@@ -20,7 +20,15 @@ export const useLanguage = () => useContext(LanguageContext);
 export function translate(lang, text) {
   if (lang === "en") return text;
   const dictionary = lang === "hi" ? HI : lang === "or" ? OR : null;
-  const settings = lang === "hi" ? { "Language settings": "भाषा सेटिंग्स" } : lang === "or" ? { "Language settings": "ଭାଷା ସେଟିଂ" } : null;
+  const settings = lang === "hi" ? {
+    "Language settings": "भाषा सेटिंग्स", "Medicine AI": "दवा AI", "HEALTH INFORMATION": "स्वास्थ्य जानकारी",
+    "Take or choose a medicine photo": "दवा की फोटो लें या चुनें", "What would you like to know? (optional if you add a photo)": "आप क्या जानना चाहते हैं? (फोटो जोड़ना वैकल्पिक है)",
+    "Ask Medicine AI": "दवा AI से पूछें", "Read answer aloud": "जवाब सुनें", "Your question": "आपका सवाल",
+  } : lang === "or" ? {
+    "Language settings": "ଭାଷା ସେଟିଂ", "Medicine AI": "ଔଷଧ AI", "HEALTH INFORMATION": "ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା",
+    "Take or choose a medicine photo": "ଔଷଧର ଫଟୋ ନିଅନ୍ତୁ କିମ୍ବା ବାଛନ୍ତୁ", "What would you like to know? (optional if you add a photo)": "ଆପଣ କ’ଣ ଜାଣିବାକୁ ଚାହାଁନ୍ତି? (ଫଟୋ ଦେବା ଇଚ୍ଛାଧୀନ)",
+    "Ask Medicine AI": "Medicine AIକୁ ପଚାରନ୍ତୁ", "Read answer aloud": "ଉତ୍ତର ଶୁଣନ୍ତୁ", "Your question": "ଆପଣଙ୍କ ପ୍ରଶ୍ନ",
+  } : null;
   return settings?.[text] || dictionary?.[text] || text;
 }
 
