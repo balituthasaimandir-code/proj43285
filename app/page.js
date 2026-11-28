@@ -267,29 +267,26 @@ function Kit() {
 function Review({ onBack }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
-  const [savedReview, setSavedReview] = useState(null);
   const [status, setStatus] = useState("");
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("saferoute-review") || "null");
-      if (saved) { setSavedReview(saved); setRating(saved.rating || 0); setComment(saved.comment || ""); }
-    } catch {}
-  }, []);
-  function saveReview(event) {
+  const [submitting, setSubmitting] = useState(false);
+  async function saveReview(event) {
     event.preventDefault();
     if (!rating) { setStatus("Choose a star rating first."); return; }
-    const review = { rating, comment: comment.trim(), savedAt: new Date().toISOString() };
+    setSubmitting(true); setStatus("");
     try {
-      localStorage.setItem("saferoute-review", JSON.stringify(review));
-      setSavedReview(review);
-      setStatus("Your review is saved on this device.");
-    } catch { setStatus("Could not save the review on this device."); }
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating, comment: comment.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Could not send feedback. Please try again.");
+      setRating(0); setComment("");
+      setStatus("Thank you. Your feedback was sent privately to the app owner.");
+    } catch (error) { setStatus(error.message || "Could not send feedback. Please try again."); }
+    finally { setSubmitting(false); }
   }
-  function deleteReview() {
-    try { localStorage.removeItem("saferoute-review"); } catch {}
-    setSavedReview(null); setRating(0); setComment(""); setStatus("Saved review deleted.");
-  }
-  return <Localize><section className="review-page"><button className="ghost" type="button" onClick={onBack}>← About</button><span className="eyebrow">YOUR FEEDBACK</span><h2>Feedback &amp; review</h2><p>Rate the app and share what would make it more helpful.</p><p className="review-privacy">Your review is saved only on this device. It is not sent or posted publicly. Please don’t include personal or medical details.</p><form className="review-form" onSubmit={saveReview}><fieldset className="review-rating"><legend>Your rating</legend>{[1, 2, 3, 4, 5].map((value) => <label key={value}><input type="radio" name="review-rating" value={value} checked={rating === value} onChange={() => setRating(value)}/><span aria-hidden="true">★</span>{value}</label>)}</fieldset><label htmlFor="review-comment">Your comments (optional)</label><textarea id="review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} rows={5} placeholder="What worked well? What could be better?"/><small>{comment.length}/500 characters</small><button type="submit">Save review</button></form><p className="status" role="status">{status}</p>{savedReview && <section className="notice"><h3>Your saved review</h3><p className="review-stars" aria-label={`${savedReview.rating} out of 5 stars`}>{"★".repeat(savedReview.rating)}{"☆".repeat(5 - savedReview.rating)}</p><p>{savedReview.comment || "No written comment."}</p><button className="ghost" type="button" onClick={deleteReview}>Delete review</button></section>}</section></Localize>;
+  return <Localize><section className="review-page"><button className="ghost" type="button" onClick={onBack}>Back to About</button><span className="eyebrow">YOUR FEEDBACK</span><h2>Feedback &amp; review</h2><p>Rate the app and share what would make it more helpful.</p><p className="review-privacy">Feedback is sent privately to the app owner and is not shown to other visitors. Please do not include your name, phone number, address, or medical details.</p><form className="review-form" onSubmit={saveReview}><fieldset className="review-rating"><legend>Your rating</legend>{[1, 2, 3, 4, 5].map((value) => <label key={value}><input type="radio" name="review-rating" value={value} checked={rating === value} onChange={() => setRating(value)}/><span aria-hidden="true">★</span>{value}</label>)}</fieldset><label htmlFor="review-comment">Your comments (optional)</label><textarea id="review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} rows={5} placeholder="What worked well? What could be better?"/><small>{comment.length}/500 characters</small><button type="submit" disabled={submitting}>{submitting ? "Sending feedback…" : "Send feedback"}</button></form><p className="status" role="status">{status}</p></section></Localize>;
 }
 
 function About() {
