@@ -264,10 +264,40 @@ function Kit() {
   return <Localize><section><span className="eyebrow">PACK AHEAD</span><h2>Go-bag checklist</h2><p>Tick items off as you pack them. Your progress is saved on this device.</p><div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={KIT.length} aria-valuenow={count}><div style={{ width: `${(count / KIT.length) * 100}%` }} /></div><p className="count">{tx("{count} of {total} packed").replace("{count}", count).replace("{total}", KIT.length)}</p><ul className="kit">{KIT.map((item) => <li key={item}><label><input type="checkbox" checked={!!done[item]} onChange={(e) => setDone({ ...done, [item]: e.target.checked })}/><span>{tx(item)}</span></label></li>)}</ul>{count === KIT.length && <p className="done">Your go-bag is fully packed.</p>}{count > 0 && <button className="ghost" onClick={() => setDone({})}>Reset checklist</button>}</section></Localize>;
 }
 
+function Review({ onBack }) {
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [savedReview, setSavedReview] = useState(null);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("saferoute-review") || "null");
+      if (saved) { setSavedReview(saved); setRating(saved.rating || 0); setComment(saved.comment || ""); }
+    } catch {}
+  }, []);
+  function saveReview(event) {
+    event.preventDefault();
+    if (!rating) { setStatus("Choose a star rating first."); return; }
+    const review = { rating, comment: comment.trim(), savedAt: new Date().toISOString() };
+    try {
+      localStorage.setItem("saferoute-review", JSON.stringify(review));
+      setSavedReview(review);
+      setStatus("Your review is saved on this device.");
+    } catch { setStatus("Could not save the review on this device."); }
+  }
+  function deleteReview() {
+    try { localStorage.removeItem("saferoute-review"); } catch {}
+    setSavedReview(null); setRating(0); setComment(""); setStatus("Saved review deleted.");
+  }
+  return <Localize><section className="review-page"><button className="ghost" type="button" onClick={onBack}>← About</button><span className="eyebrow">YOUR FEEDBACK</span><h2>Review SafeRoutePlus</h2><p>Rate the app and share what would make it more helpful.</p><p className="review-privacy">Your review is saved only on this device. It is not sent or posted publicly. Please don’t include personal or medical details.</p><form className="review-form" onSubmit={saveReview}><fieldset className="review-rating"><legend>Your rating</legend>{[1, 2, 3, 4, 5].map((value) => <label key={value}><input type="radio" name="review-rating" value={value} checked={rating === value} onChange={() => setRating(value)}/><span aria-hidden="true">★</span>{value}</label>)}</fieldset><label htmlFor="review-comment">Your comments (optional)</label><textarea id="review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} rows={5} placeholder="What worked well? What could be better?"/><small>{comment.length}/500 characters</small><button type="submit">Save review</button></form><p className="status" role="status">{status}</p>{savedReview && <section className="notice"><h3>Your saved review</h3><p className="review-stars" aria-label={`${savedReview.rating} out of 5 stars`}>{"★".repeat(savedReview.rating)}{"☆".repeat(5 - savedReview.rating)}</p><p>{savedReview.comment || "No written comment."}</p><button className="ghost" type="button" onClick={deleteReview}>Delete review</button></section>}</section></Localize>;
+}
+
 function About() {
   const { lang, setLang, tx } = useLanguage();
+  const [reviewOpen, setReviewOpen] = useState(false);
   const url = "https://saferouteplus.vercel.app";
-  return <Localize><section><span className="eyebrow">ABOUT THIS PROJECT</span><h2>SafeRoutePlus</h2><div className="about-card"><div className="about-copy"><span className="about-mark">S+</span><h3>Made to help in an emergency.</h3><p>A quick access companion for emergency calls, SOS messages, disaster guidance and preparedness.</p><p className="creator-name">Sai Sankar Dash</p></div><div className="qr-card"><h3>Open SafeRoutePlus</h3><a href={url} target="_blank" rel="noreferrer"><img src="/newappqr.png" alt={`QR code linking to ${url}`} width="180" height="180"/></a><a href={url} target="_blank" rel="noreferrer">{url}</a><small>Scan with your phone camera</small></div></div><section className="language-settings"><label htmlFor="app-language">{tx("Language settings")}</label><select id="app-language" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></section><div className="notice"><strong>Share SafeRoutePlus</strong><p>Scan the QR code or visit <a href={url} target="_blank" rel="noreferrer">saferouteplus.vercel.app</a>.</p></div></section></Localize>;
+  if (reviewOpen) return <Review onBack={() => setReviewOpen(false)}/>;
+  return <Localize><section><span className="eyebrow">ABOUT THIS PROJECT</span><h2>SafeRoutePlus</h2><div className="about-card"><div className="about-copy"><span className="about-mark">S+</span><h3>Made to help in an emergency.</h3><p>A quick access companion for emergency calls, SOS messages, disaster guidance and preparedness.</p><p className="creator-name">Sai Sankar Dash</p></div><div className="qr-card"><h3>Open SafeRoutePlus</h3><a href={url} target="_blank" rel="noreferrer"><img src="/newappqr.png" alt={`QR code linking to ${url}`} width="180" height="180"/></a><a href={url} target="_blank" rel="noreferrer">{url}</a><small>Scan with your phone camera</small></div></div><section className="language-settings"><label htmlFor="app-language">{tx("Language settings")}</label><select id="app-language" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></section><div className="row"><button className="ghost" type="button" onClick={() => setReviewOpen(true)}>⭐ Review SafeRoutePlus</button></div><div className="notice"><strong>Share SafeRoutePlus</strong><p>Scan the QR code or visit <a href={url} target="_blank" rel="noreferrer">saferouteplus.vercel.app</a>.</p></div></section></Localize>;
 }
 
 export default function Home() {
