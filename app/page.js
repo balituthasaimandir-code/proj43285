@@ -4,7 +4,7 @@ import { CONTACTS, GUIDES, KIT } from "./data";
 import InstallApp from "./InstallApp";
 import { LANGUAGES, LanguageContext, Localize, translate, useLanguage } from "./i18n";
 
-const TABS = [["sos", "SOS"], ["radar", "Radar"], ["guides", "Guides"], ["kit", "Go-bag"], ["about", "About"], ["feedback", "Feedback"]];
+const TABS = [["sos", "SOS"], ["radar", "Radar"], ["guides", "Guides"], ["kit", "Go-bag"], ["about", "About"]];
 
 function Sos() {
   const { tx } = useLanguage();
@@ -264,31 +264,6 @@ function Kit() {
   return <Localize><section><span className="eyebrow">PACK AHEAD</span><h2>Go-bag checklist</h2><p>Tick items off as you pack them. Your progress is saved on this device.</p><div className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={KIT.length} aria-valuenow={count}><div style={{ width: `${(count / KIT.length) * 100}%` }} /></div><p className="count">{tx("{count} of {total} packed").replace("{count}", count).replace("{total}", KIT.length)}</p><ul className="kit">{KIT.map((item) => <li key={item}><label><input type="checkbox" checked={!!done[item]} onChange={(e) => setDone({ ...done, [item]: e.target.checked })}/><span>{tx(item)}</span></label></li>)}</ul>{count === KIT.length && <p className="done">Your go-bag is fully packed.</p>}{count > 0 && <button className="ghost" onClick={() => setDone({})}>Reset checklist</button>}</section></Localize>;
 }
 
-function Review({ onBack }) {
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [status, setStatus] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  async function saveReview(event) {
-    event.preventDefault();
-    if (!rating) { setStatus("Choose a star rating first."); return; }
-    setSubmitting(true); setStatus("");
-    try {
-      const response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, comment: comment.trim() }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Could not send feedback. Please try again.");
-      setRating(0); setComment("");
-      setStatus("Thank you. Your feedback was sent privately to the app owner.");
-    } catch (error) { setStatus(error.message || "Could not send feedback. Please try again."); }
-    finally { setSubmitting(false); }
-  }
-  return <Localize><section className="review-page"><button className="ghost" type="button" onClick={onBack}>Back to About</button><span className="eyebrow">YOUR FEEDBACK</span><h2>Feedback &amp; review</h2><p>Rate the app and share what would make it more helpful.</p><p className="review-privacy">Feedback is sent privately to the app owner and is not shown to other visitors. Please do not include your name, phone number, address, or medical details.</p><form className="review-form" onSubmit={saveReview}><fieldset className="review-rating"><legend>Your rating</legend>{[1, 2, 3, 4, 5].map((value) => <label key={value}><input type="radio" name="review-rating" value={value} checked={rating === value} onChange={() => setRating(value)}/><span aria-hidden="true">★</span>{value}</label>)}</fieldset><label htmlFor="review-comment">Your comments (optional)</label><textarea id="review-comment" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} rows={5} placeholder="What worked well? What could be better?"/><small>{comment.length}/500 characters</small><button type="submit" disabled={submitting}>{submitting ? "Sending feedback…" : "Send feedback"}</button></form><p className="status" role="status">{status}</p></section></Localize>;
-}
-
 function About() {
   const { lang, setLang, tx } = useLanguage();
   const url = "https://saferouteplus.vercel.app";
@@ -301,16 +276,14 @@ export default function Home() {
   const tx = (text) => translate(lang, text);
   const [listening, setListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
-  const [handsFree, setHandsFree] = useState(false);
-  const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [medicinePanelOpen, setMedicinePanelOpen] = useState(false);
   const [medicineQuestion, setMedicineQuestion] = useState("");
   const [medicineImage, setMedicineImage] = useState("");
   const [medicineAnswer, setMedicineAnswer] = useState("");
   const [readingMedicineAnswer, setReadingMedicineAnswer] = useState(false);
   const [medicineError, setMedicineError] = useState("");
   const [medicineLoading, setMedicineLoading] = useState(false);
-  const handsFreeRef = useRef(false);
-  const introSpeakingRef = useRef(false);
   const recognitionRef = useRef(null);
   function speak(text, onDone) {
     setVoiceStatus(text);
@@ -323,16 +296,13 @@ export default function Home() {
       window.speechSynthesis.speak(utterance);
     } else onDone?.();
   }
-  function startVoiceAssistant(continuous = false) {
+  function startVoiceAssistant() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      handsFreeRef.current = false; setHandsFree(false);
       speak("Voice recognition is not supported by this browser. Try the latest Chrome or Edge.");
       return;
     }
     if (listening) {
-      handsFreeRef.current = false;
-      setHandsFree(false);
       recognitionRef.current?.stop();
       setListening(false);
       setVoiceStatus("Voice assistant stopped.");
@@ -340,44 +310,31 @@ export default function Home() {
     }
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
-    recognition.lang = "en-IN";
-    recognition.continuous = continuous;
+    recognition.lang = lang === "or" ? "or-IN" : lang === "hi" ? "hi-IN" : "en-IN";
+    recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onstart = () => {
       setListening(true);
-      if (continuous) {
-        setAccessibilityOpen(false);
-        setVoiceStatus("Hands-free mode is on. Say Radar, guides, Go-bag, About, or emergency help. Say stop voice mode to turn it off.");
-        introSpeakingRef.current = true;
-        recognition.stop();
-        speak("Hi, healer. Voice assistant is on. Say SOS, Radar, Guides, Go-bag, or About.", () => {
-          introSpeakingRef.current = false;
-          if (handsFreeRef.current) startVoiceAssistant(true);
-        });
-      } else setVoiceStatus("Listening. Try saying: open Radar, show guides, open Go-bag, or call emergency.");
+      setVoiceStatus("Listening. Say “open Radar page”, “show guides”, “open Go-bag”, “About”, or “emergency help”.");
     };
     recognition.onresult = (event) => {
-      if (continuous && /\bstop\b.*\bvoice\b/.test(event.results?.[event.resultIndex]?.[0]?.transcript?.toLowerCase() || "")) {
-        handsFreeRef.current = false; setHandsFree(false); recognition.stop(); setListening(false); speak("Hands-free mode is off."); return;
-      }
-      const command = event.results?.[event.resultIndex]?.[0]?.transcript?.toLowerCase() || "";
+      const result = event.results?.[event.resultIndex] || event.results?.[0];
+      const command = (result?.[0]?.transcript || "").toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
       if (/\b(radar|nearby|hazard|alerts?)\b/.test(command)) { setTab("radar"); speak("Opening Radar."); }
-      else if (/\b(guide|earthquake|flood|fire|cyclone|tsunami|disaster)\b/.test(command)) { setTab("guides"); speak("Opening disaster guides. Choose the guide you need."); }
-      else if (/\b(go.?bag|checklist|kit|supplies)\b/.test(command)) { setTab("kit"); speak("Opening the Go-bag checklist."); }
-      else if (/\b(about|project|creator)\b/.test(command)) { setTab("about"); speak("Opening About."); }
-      else if (/\b(sos|emergency|call|ambulance|police)\b/.test(command)) { setTab("sos"); speak("Opening emergency help. Tap an emergency number to place a call."); }
-      else { speak("I did not catch that. Say open Radar, show guides, open Go-bag, About, or emergency help."); }
+      else if (/\b(guides?|guide page|earthquake|flood|fire|cyclone|tsunami|disaster)\b/.test(command)) { setTab("guides"); speak("Opening Guides."); }
+      else if (/\b(go\s?-?\s?bag|gobag|checklist|kit|supplies)\b/.test(command)) { setTab("kit"); speak("Opening Go-bag."); }
+      else if (/\b(about|about page|project|creator)\b/.test(command)) { setTab("about"); speak("Opening About."); }
+      else if (/\b(sos|emergency|call|ambulance|police)\b/.test(command)) { setTab("sos"); speak("Opening SOS emergency help. Tap an emergency number to place a call."); }
+      else { speak("I did not catch that. Tap Voice and say open Radar, open Guides, open Go-bag, About, or SOS."); }
     };
-    recognition.onerror = (event) => { setListening(false); if (event.error === "not-allowed" || event.error === "service-not-allowed") { handsFreeRef.current = false; setHandsFree(false); speak("Microphone permission is needed. Allow it in browser settings."); } else if (!continuous) speak("I could not hear you. Tap the microphone and try again."); };
-    recognition.onend = () => { setListening(false); if (continuous && handsFreeRef.current && !introSpeakingRef.current) window.setTimeout(() => { if (handsFreeRef.current && !introSpeakingRef.current) startVoiceAssistant(true); }, 2500); };
-    try { recognition.start(); } catch { setListening(false); handsFreeRef.current = false; setHandsFree(false); speak("Voice assistant could not start. Please try again."); }
-  }
-  function toggleHandsFreeMode() {
-    setAccessibilityOpen(true);
-  }
-  function activateHandsFree() {
-    if (handsFreeRef.current) { handsFreeRef.current = false; setHandsFree(false); recognitionRef.current?.stop(); setListening(false); speak("Hands-free mode is off."); return; }
-    handsFreeRef.current = true; setHandsFree(true); startVoiceAssistant(true);
+    recognition.onerror = (event) => {
+      setListening(false);
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") speak("Microphone permission is needed. Allow it in browser settings, then tap Voice again.");
+      else if (event.error === "no-speech") speak("I did not hear speech. Tap Voice and speak after Listening appears.");
+      else if (event.error !== "aborted") speak("Voice recognition had a problem. Check your microphone and try again.");
+    };
+    recognition.onend = () => setListening(false);
+    try { recognition.start(); } catch { setListening(false); speak("Voice assistant could not start. Please try again."); }
   }
   async function prepareMedicinePhoto(file) {
     setMedicineAnswer(""); setMedicineError("");
@@ -428,16 +385,21 @@ export default function Home() {
     setReadingMedicineAnswer(false);
   }
   useEffect(() => {
-    if (!accessibilityOpen) return undefined;
-    function closeOnEscape(event) { if (event.key === "Escape") setAccessibilityOpen(false); }
+    if (!medicinePanelOpen && !menuOpen) return undefined;
+    function closeOnEscape(event) { if (event.key === "Escape") { setMedicinePanelOpen(false); setMenuOpen(false); } }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [accessibilityOpen]);
+  }, [medicinePanelOpen, menuOpen]);
   useEffect(() => () => recognitionRef.current?.stop(), []);
   useEffect(() => { const saved = localStorage.getItem("saferoute-theme"); if (saved) setTheme(saved); }, []);
   useEffect(() => { const saved = localStorage.getItem("saferoute-language"); if (saved && LANGUAGES.some((item) => item.code === saved)) setLang(saved); }, []);
   useEffect(() => { document.documentElement.lang = LANGUAGES.find((item) => item.code === lang)?.document || "en"; try { localStorage.setItem("saferoute-language", lang); } catch {} }, [lang]);
   useEffect(() => { if (new URLSearchParams(window.location.search).has("notification")) setTab("radar"); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
-  return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>{accessibilityOpen && <div className="accessibility-backdrop" onMouseDown={() => setAccessibilityOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="accessibility-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setAccessibilityOpen(false)} aria-label="Close accessibility options">×</button><span className="accessibility-picture" aria-hidden="true">🧑‍🦽</span><span className="eyebrow">ACCESSIBILITY</span><h2 id="accessibility-title">Hands-free voice access</h2><p>Choose this option to use SafeRoutePlus with voice commands.</p><button className="accessibility-enable" onClick={activateHandsFree}>{handsFree ? "Turn off voice mode" : "Enable voice mode"}</button><p className="accessibility-hint">Your browser will ask for microphone access the first time. After you allow it, the assistant will say “Hi, healer” and listen for commands. Say “stop voice mode” to turn it off.</p><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h3>Medicine AI</h3><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading the label…" : "Ask Medicine AI"}</button></form>{medicineError && <p className="medicine-error" role="alert">{medicineError}</p>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer">Your photo and question are sent to an AI service to create an answer. Crop out personal details. Medicine photos can be misread. Check the printed name with a parent or guardian and pharmacist. Do not take medicine based only on this answer. General health information only; not a diagnosis or personal dose.</p></section></aside></div>}<header className="top"><a className="brand" href="#home" onClick={() => setTab("sos")} onDoubleClick={(event) => { event.preventDefault(); toggleHandsFreeMode(); }} title="Double-click S+ to toggle hands-free mode" aria-label="SafeRoutePlus. Double-click to toggle hands-free voice mode."><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "■ Stop" : "🎙 Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "day"} mode`}>{theme === "light" ? "☾" : "☀"}<span>{theme === "light" ? "Dark" : "Day"}</span></button></div></header>{voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}{tab === "feedback" && <Review onBack={() => setTab("about")}/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"✚",radar:"⌖",guides:"▤",kit:"✓",about:"ⓘ",feedback:"✉"}[id]}</span>{label}</button>)}</nav></></Localize></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>
+    {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { setTab(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button></nav></aside></div>}
+    {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading the label..." : "Ask Medicine AI"}</button></form>{medicineError && <p className="medicine-error" role="alert">{medicineError}</p>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer">Your photo and question are sent to an AI service to create an answer. Crop out personal details. Medicine photos can be misread. Check the printed name with a parent or guardian and pharmacist. Do not take medicine based only on this answer. General health information only; not a diagnosis or personal dose.</p></section></aside></div>}
+    <header className="top"><div className="brand-group"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/><span/></button><a className="brand" href="#home" onClick={() => setTab("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a></div><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "dark" : "day"} mode`}><span>{theme === "light" ? "Dark" : "Day"}</span></button></div></header>
+    {voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"S",radar:"R",guides:"G",kit:"K",about:"i"}[id]}</span>{label}</button>)}</nav>
+  </></Localize></LanguageContext.Provider>;
 }
