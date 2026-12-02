@@ -104,7 +104,12 @@ export async function GET(request) {
   if (!config) return Response.json({ error: "The private feedback inbox is not configured yet." }, { status: 503 });
 
   try {
-    const response = await supabaseRequest(config, "app_feedback?select=id,rating,comment,created_at&order=created_at.desc&limit=200");
+    const requestedLimit = Number(new URL(request.url).searchParams.get("limit")) || 500;
+    const requestedOffset = Number(new URL(request.url).searchParams.get("offset")) || 0;
+    const limit = Math.min(500, Math.max(1, Math.floor(requestedLimit)));
+    const offset = Math.max(0, Math.floor(requestedOffset));
+    const query = new URLSearchParams({ select: "id,rating,comment,created_at", order: "created_at.desc,id.desc", limit: String(limit), offset: String(offset) });
+    const response = await supabaseRequest(config, `app_feedback?${query.toString()}`);
     if (!response.ok) {
       console.error("Feedback database read failed:", response.status);
       return Response.json({ error: "Could not load feedback right now." }, { status: 502 });

@@ -14,14 +14,23 @@ export default function FeedbackAdminPage() {
     if (!password || loading) return;
     setLoading(true); setMessage("");
     try {
-      const response = await fetch("/api/feedback", {
-        headers: { "x-feedback-admin-password": password },
-        cache: "no-store",
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Could not open the private inbox.");
-      setReviews(data.reviews || []); setUnlocked(true);
-      setMessage(data.reviews?.length ? "" : "No feedback has been submitted yet.");
+      const allReviews = [];
+      const pageSize = 500;
+      let offset = 0;
+      while (true) {
+        const response = await fetch(`/api/feedback?limit=${pageSize}&offset=${offset}`, {
+          headers: { "x-feedback-admin-password": password },
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not open the private inbox.");
+        const batch = data.reviews || [];
+        allReviews.push(...batch);
+        if (batch.length < pageSize) break;
+        offset += pageSize;
+      }
+      setReviews(allReviews); setUnlocked(true);
+      setMessage(allReviews.length ? "" : "No feedback has been submitted yet.");
     } catch (error) { setMessage(error.message || "Could not open the private inbox."); setUnlocked(false); }
     finally { setLoading(false); }
   }

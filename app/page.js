@@ -79,6 +79,11 @@ function Radar() {
   const [status, setStatus] = useState("Share your location to check current reports near you.");
   const [loading, setLoading] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [weather, setWeather] = useState(null);
+  const [weatherUpdatedAt, setWeatherUpdatedAt] = useState(null);
+  const [weatherStatus, setWeatherStatus] = useState("");
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherRefreshKey, setWeatherRefreshKey] = useState(0);
 
   useEffect(() => {
     try {
@@ -149,6 +154,65 @@ function Radar() {
     return () => { active = false; controller.abort(); window.clearInterval(timer); };
   }, [position?.latitude, position?.longitude, radiusKm]);
 
+  useEffect(() => {
+    if (!position) return undefined;
+    const key = `saferoute-weather-${position.latitude.toFixed(2)}-${position.longitude.toFixed(2)}`;
+    let active = true;
+    const controller = new AbortController();
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (saved?.weather) { setWeather(saved.weather); setWeatherUpdatedAt(saved.updatedAt); }
+    } catch {}
+    async function refreshWeather() {
+      if (!navigator.onLine) { setWeatherStatus("Offline. Showing the last saved forecast, which may be out of date."); return; }
+      setWeatherLoading(true);
+      setWeatherStatus("Loading live forecast...");
+      try {
+        const query = new URLSearchParams({
+          latitude: position.latitude,
+          longitude: position.longitude,
+          current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
+          hourly: "temperature_2m,precipitation_probability,weather_code",
+          daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+          forecast_days: "5",
+          timezone: "auto",
+        });
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Live weather is temporarily unavailable.");
+        const data = await response.json();
+        if (!active) return;
+        const updatedAt = new Date().toISOString();
+        setWeather(data);
+        setWeatherUpdatedAt(updatedAt);
+        setWeatherStatus("Live forecast updated.");
+        try { localStorage.setItem(key, JSON.stringify({ weather: data, updatedAt })); } catch {}
+      } catch (error) {
+        if (!active || error.name === "AbortError") return;
+        setWeatherStatus("Could not load live weather. Check your internet connection.");
+      } finally { if (active) setWeatherLoading(false); }
+    }
+    refreshWeather();
+    const timer = window.setInterval(refreshWeather, 30 * 60 * 1000);
+    return () => { active = false; controller.abort(); window.clearInterval(timer); };
+  }, [position?.latitude, position?.longitude, weatherRefreshKey]);
+
+  function weatherDescription(code) {
+    if (code === 0) return "Clear sky";
+    if ([1, 2].includes(code)) return "Mostly clear / partly cloudy";
+    if (code === 3) return "Overcast";
+    if ([45, 48].includes(code)) return "Fog";
+    if ([51, 53, 55, 56, 57].includes(code)) return "Drizzle";
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "Rain / showers";
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return "Snow";
+    if ([95, 96, 99].includes(code)) return "Thunderstorm";
+    return "Weather conditions";
+  }
+
+  function weatherDayLabel(date, index) {
+    if (index === 0) return "Today";
+    return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+  }
+
   const typeInfo = { EQ: ["Earthquake", "〰️"], TC: ["Cyclone", "🌀"], FL: ["Flood", "🌊"], WF: ["Wildfire", "🔥"], VO: ["Volcano", "🌋"] };
   const locationUrl = position ? `https://maps.google.com/?q=${position.latitude},${position.longitude}` : "#";
 
@@ -167,6 +231,17 @@ function Radar() {
       </div>}
       {sources && <p className="source-status">Sources: {sources.gdacs ? "GDACS global hazards" : "GDACS unavailable"} · {sources.usgs ? "USGS earthquakes" : "USGS unavailable"}</p>}
     </div>
+    <section className="panel weather-panel" aria-labelledby="weather-title">
+      <div className="weather-heading"><div><span className="eyebrow">LOCAL WEATHER</span><h2 id="weather-title">Live weather forecast</h2><p>Current conditions and a 5-day outlook for your location.</p></div><button type="button" className="ghost" onClick={() => setWeatherRefreshKey((value) => value + 1)} disabled={!position || weatherLoading}>{weatherLoading ? "Updating..." : "Refresh"}</button></div>
+      {!position && <p className="status">Tap “Use my location” above to see your local weather.</p>}
+      {weatherStatus && <p className="status" role="status">{weatherStatus}</p>}
+      {weather?.current && <>
+        <div className="weather-current"><div><strong>{Math.round(weather.current.temperature_2m)}°{weather.current_units?.temperature_2m || "C"}</strong><span>{weatherDescription(weather.current.weather_code)}</span></div><div className="weather-details"><span>Feels like {Math.round(weather.current.apparent_temperature)}°</span><span>Humidity {weather.current.relative_humidity_2m}%</span><span>Wind {Math.round(weather.current.wind_speed_10m)} km/h</span><span>Rain {weather.current.precipitation} mm</span></div></div>
+        {weather.daily?.time?.length > 0 && <div className="weather-days">{weather.daily.time.map((date, index) => <article className="weather-day" key={date}><strong>{weatherDayLabel(date, index)}</strong><span>{weatherDescription(weather.daily.weather_code[index])}</span><b>{Math.round(weather.daily.temperature_2m_max[index])}° / {Math.round(weather.daily.temperature_2m_min[index])}°</b><small>Rain chance {weather.daily.precipitation_probability_max[index] ?? "—"}%</small></article>)}</div>}
+        {weatherUpdatedAt && <p className="checked-at">Updated {new Date(weatherUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · refreshes every 30 minutes</p>}
+      </>}
+      <p className="weather-source">Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>. Weather forecasts can change; follow official alerts for warnings.</p>
+    </section>
     <NotificationControls position={position}/>
     <div className="notice"><strong>Reports are not predictions</strong><p>Earthquakes cannot currently be predicted. These feeds show reported events, not a forecast that a disaster will reach you. Distance is measured from the reported location and does not describe the affected area. Follow official instructions.</p><strong>Official India alerts</strong><p className="official-links"><a href="https://sachet.ndma.gov.in/" target="_blank" rel="noreferrer">NDMA SACHET alerts</a><a href="https://mausam.imd.gov.in/" target="_blank" rel="noreferrer">IMD weather warnings</a><a href="https://tsunami.incois.gov.in/" target="_blank" rel="noreferrer">INCOIS tsunami alerts</a><a href="https://www.gdacs.org/" target="_blank" rel="noreferrer">GDACS global alerts</a></p></div>
   </section></Localize>;
@@ -398,7 +473,7 @@ export default function Home() {
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
   return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>
     {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { setTab(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button></nav></aside></div>}
-    {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading the label..." : "Ask Medicine AI"}</button></form>{medicineError && <p className="medicine-error" role="alert">{medicineError}</p>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer">Your photo and question are sent to an AI service to create an answer. Crop out personal details. Medicine photos can be misread. Check the printed name with a parent or guardian and pharmacist. Do not take medicine based only on this answer. General health information only; not a diagnosis or personal dose.</p></section></aside></div>}
+    {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading the label..." : "Ask Medicine AI"}</button></form>{medicineError && <p className="medicine-error" role="alert">{medicineError}</p>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer">Your photo and question are sent to an AI service to create an answer. Crop out personal details. Medicine photos can be misread. Check the printed name with a parent or guardian and pharmacist. Do not take medicine based only on this answer. General health information only. SafeRoutePlus is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Consult a qualified healthcare professional for medical advice, diagnosis, or treatment.</p></section></aside></div>}
     <header className="top"><div className="brand-group"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/><span/></button><a className="brand" href="#home" onClick={() => setTab("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a></div><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "☀" : "☾"}</span></button></div></header>
     {voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"S",radar:"R",guides:"G",kit:"K",about:"i"}[id]}</span>{label}</button>)}</nav>
   </></Localize></LanguageContext.Provider>;

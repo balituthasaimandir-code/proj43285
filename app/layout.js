@@ -15,7 +15,12 @@ export const viewport = { width: "device-width", initialScale: 1, themeColor: "#
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={font.className}>{children}</body>
+      <body className={font.className}>
+        {children}
+        <footer style={{ maxWidth: "48rem", margin: "0 auto", padding: "1rem 1.25rem 2rem", textAlign: "center", fontSize: ".85rem" }}>
+          <a href="/privacy">Privacy policy</a>
+        </footer>
+      </body>
     </html>
   );
 }

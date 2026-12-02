@@ -1,0 +1,51 @@
+{
+  "packageId": "com.saferouteplus.app",
+  "host": "saferouteplus.vercel.app",
+  "name": "SafeRoutePlus",
+  "launcherName": "SafeRoutePlus",
+  "display": "standalone",
+  "themeColor": "#14785B",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#F4F6F3",
+  "enableNotifications": true,
+  "startUrl": "https://saferouteplus.vercel.app/",
+  "iconUrl": "https://saferouteplus.vercel.app/saferouteplus.png",
+  "maskableIconUrl": "https://saferouteplus.vercel.app/saferouteplus-icon.svg",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "C:\\Users\\millenium\\SafeRoutePlus-upload-key-v2.jks",
+    "alias": "saferouteplus"
+  },
+  "appVersionName": "2",
+  "appVersionCode": 2,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://saferouteplus.vercel.app/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://saferouteplus.vercel.app/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "2"
+}
