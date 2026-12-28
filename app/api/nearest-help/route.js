@@ -11,7 +11,7 @@ export async function GET(request) {
   const radius = Number(params.get("radius"));
   let lat = Number(params.get("lat"));
   let lon = Number(params.get("lon"));
-  if (!TYPES[category] || ![5000, 15000, 30000].includes(radius)) return Response.json({ error: "Invalid search" }, { status: 400 });
+  if ((category !== "locate" && !TYPES[category]) || ![5000, 10000, 25000, 50000].includes(radius)) return Response.json({ error: "Invalid search" }, { status: 400 });
   try {
     if (params.get("area")) {
       const geo = new URL("https://nominatim.openstreetmap.org/search");
@@ -20,6 +20,7 @@ export async function GET(request) {
       const places = await found.json();
       if (!places[0]) return Response.json({ places: [], radius });
       lat = Number(places[0].lat); lon = Number(places[0].lon);
+      if (category === "locate") return Response.json({ origin: { lat, lon }, displayName: places[0].display_name, places: [] });
     }
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return Response.json({ error: "Invalid location" }, { status: 400 });
     const query = `[out:json][timeout:15];(node${TYPES[category]}(around:${radius},${lat},${lon});way${TYPES[category]}(around:${radius},${lat},${lon});relation${TYPES[category]}(around:${radius},${lat},${lon}););out center tags;`;

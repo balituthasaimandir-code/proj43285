@@ -174,3 +174,11 @@ header.top {
 .nearest-area button { min-height:44px; }
 .nearest-credit { display:block; margin-top:.7rem; font-size:.7rem; }
 @media (max-width:380px) { .nearest-categories button { font-size:.86rem; } }
+.nearest-search { display:grid;gap:.45rem;margin:0 0 .8rem; }
+.nearest-search > div { display:flex;gap:.45rem; }
+.nearest-search input { min-width:0;flex:1;min-height:48px;padding:.7rem;border:1px solid var(--line);border-radius:.65rem;background:var(--surface);color:var(--ink);font:inherit; }
+.nearest-search button { min-height:48px;padding:.55rem .9rem; }
+.nearest-location { justify-self:start; }
+.nearest-selected { display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;color:var(--ink);font-weight:700; }
+.nearest-categories button:disabled { opacity:.65; }
+@media (max-width:360px) { .nearest-search > div { flex-wrap:wrap; }.nearest-search input { flex-basis:100%; }.nearest-search > div button { flex:1; } }
