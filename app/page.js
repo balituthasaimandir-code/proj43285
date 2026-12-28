@@ -434,24 +434,37 @@ export default function Home() {
         if (compressedPhoto.length <= 1_400_000) break;
       }
       if (!compressedPhoto || compressedPhoto.length > 1_400_000) {
-        setMedicineError("Photo is not clear. Please take a clear photo again.");
-        setMedicineImage("");
-        return;
+        setMedicineError("Photo is not clear. Please take a clear photo again."); setMedicineImage(""); return;
       }
       setMedicineImage(compressedPhoto);
-    } catch { setMedicineError("I couldn’t read that photo. Try a clear JPG, PNG, or WebP image."); setMedicineImage(""); }
+    } catch {
+      setMedicineError("Photo is not clear. Please take a clear photo again."); setMedicineImage("");
+    }
   }
   async function askMedicineAI(event) {
-    event.preventDefault();
+    event?.preventDefault?.();
     if ((!medicineQuestion.trim() && !medicineImage) || medicineLoading) return;
-    if (!navigator.onLine) { setMedicineError("Internet is needed for Medicine AI."); return; }`n    setMedicineLoading(true); setMedicineError(""); setMedicineAnswer("");
+    if (!navigator.onLine) { setMedicineError("Internet is needed for Medicine AI."); return; }
+    setMedicineLoading(true); setMedicineError(""); setMedicineAnswer("");
     try {
-      const response = await fetch("/api/medicine-ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: medicineQuestion.trim(), image: medicineImage || undefined, language: lang }) });
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 30000);
+      let response;
+      try {
+        response = await fetch("/api/medicine-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: medicineQuestion.trim(), image: medicineImage || undefined }),
+          signal: controller.signal,
+        });
+      } finally { window.clearTimeout(timeout); }
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error("request failed");
-      setMedicineAnswer(data.answer || "I couldn’t prepare an answer. Please try again.");
-    } catch { setMedicineError(navigator.onLine ? "Photo is not clear. Please take a clear photo again." : "Internet is needed for Medicine AI."); }
-    finally { setMedicineLoading(false); }
+      if (!response.ok) throw new Error(data.code || "MEDICINE_AI_FAILED");
+      if (data.answer) setMedicineAnswer(data.answer);
+      else setMedicineError(medicineImage ? "Photo is not clear. Please take a clear photo again." : "Medicine AI could not answer. Please try again.");
+    } catch {
+      setMedicineError(!navigator.onLine ? "Internet is needed for Medicine AI." : medicineImage ? "Photo is not clear. Please take a clear photo again." : "Medicine AI could not answer. Please try again.");
+    } finally { setMedicineLoading(false); }
   }
   function readMedicineAnswer() {
     if (!medicineAnswer || !("speechSynthesis" in window)) return;
@@ -482,7 +495,19 @@ export default function Home() {
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
   return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>
     {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { setTab(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button></nav></aside></div>}
-    {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Answers use the language selected in About.</p><form onSubmit={askMedicineAI}><label className="medicine-photo-label" htmlFor="medicine-photo">Take or choose a medicine photo</label><input id="medicine-photo" type="file" accept="image/*"  onChange={(event) => prepareMedicinePhoto(event.target.files?.[0])}/>{medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Photo selected for medicine information"/><button className="ghost" type="button" onClick={() => { setMedicineImage(""); setMedicineAnswer(""); }}>Remove photo</button></div>}<label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label><textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: What is this commonly used for?"/><button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading medicine... please wait" : "Ask Medicine AI"}</button></form>{medicineError && <><p className="medicine-error" role="alert">{medicineError}</p><button className="ghost" type="button" onClick={() => askMedicineAI()}>Try Again</button></>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" onClick={() => askMedicineAI()}>Try Again</button><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer">This does not diagnose or prescribe. Please ask a doctor or pharmacist. Medicine AI must not be used to decide a dose or treatment.</p></section></aside></div>}
+    {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Medicine label text is summarized in English, Hindi, and Odia.</p><form onSubmit={askMedicineAI}>
+  <div className="medicine-photo-actions">
+    <button className="ghost" type="button" disabled={medicineLoading} onClick={() => medicineCameraInputRef.current?.click()}>Take photo</button>
+    <button className="ghost" type="button" disabled={medicineLoading} onClick={() => medicineGalleryInputRef.current?.click()}>Choose from gallery</button>
+  </div>
+  <input ref={medicineCameraInputRef} className="medicine-file-input" type="file" accept="image/*" capture="environment" aria-label="Take a medicine label photo" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; prepareMedicinePhoto(file); }}/>
+  <input ref={medicineGalleryInputRef} className="medicine-file-input" type="file" accept="image/*" aria-label="Choose a medicine label photo from gallery" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; prepareMedicinePhoto(file); }}/>
+  {medicineImage && <div className="medicine-preview"><img src={medicineImage} alt="Preview of medicine label photo"/><button className="ghost" type="button" disabled={medicineLoading} onClick={() => { setMedicineImage(""); setMedicineAnswer(""); setMedicineError(""); }}>Remove photo</button></div>}
+  <label htmlFor="medicine-question">What would you like to know? (optional if you add a photo)</label>
+  <textarea id="medicine-question" value={medicineQuestion} onChange={(event) => setMedicineQuestion(event.target.value)} maxLength={500} rows={3} placeholder="Example: Please read the medicine name and non-dose label text."/>
+  <button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading medicine... please wait" : "Ask Medicine AI"}</button>
+  {medicineLoading && <p className="medicine-loading" role="status" aria-live="polite">Reading medicine... please wait</p>}
+</form>{medicineError && <><p className="medicine-error" role="alert">{medicineError}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button></>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer"><strong>This does not diagnose or prescribe. Please ask a doctor or pharmacist.</strong><span>Medicine AI must not provide or be used to decide a dose or treatment.</span></p></section></aside></div>}
     <header className="top"><div className="brand-group"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/><span/></button><a className="brand" href="#home" onClick={() => setTab("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a></div><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "☀" : "☾"}</span></button></div></header>
     {voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}><span className="nav-icon" aria-hidden="true">{{sos:"S",radar:"R",guides:"G",kit:"K",about:"i"}[id]}</span>{label}</button>)}</nav>
   </></Localize></LanguageContext.Provider>;
