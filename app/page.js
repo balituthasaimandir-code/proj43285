@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CONTACTS, GUIDES, KIT } from "./data";
 import InstallApp from "./InstallApp";
+import NearestHelp from "./NearestHelp";
 import { LANGUAGES, LanguageContext, Localize, translate, useLanguage } from "./i18n";
 
 const TABS = [["sos", "SOS"], ["radar", "Radar"], ["guides", "Guides"], ["kit", "Go-bag"], ["about", "About"]];
 
 function Sos() {
-  const { tx } = useLanguage();
+  const { tx, lang } = useLanguage();
   const [status, setStatus] = useState("");
   const [message, setMessage] = useState("");
   const [locationLink, setLocationLink] = useState("");
@@ -64,6 +65,7 @@ function Sos() {
       <div className="sos-action">{sosCallReady ? <a className="sos-button" href={`tel:${CONTACTS.find((c) => c.primary)?.number || "112"}`}><span aria-hidden>☎</span> TAP TO CALL <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></a> : <button className="sos-button" type="button" onClick={() => { setSosCallReady(false); setSosCountdown(3); }} aria-label="Start a three-second countdown before opening the emergency dialer"><span aria-live="assertive">{sosCountdown ?? "☎"}</span>{sosCountdown === null ? <>CALL SOS <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></> : <>GET READY<small>112</small></>}</button>}{sosCountdown !== null && <button className="ghost sos-cancel" type="button" onClick={() => setSosCountdown(null)}>Cancel</button>}{sosCallReady && <p className="sos-call-hint">Tap the button to open your phone dialer, then tap Call. <button className="ghost sos-cancel" type="button" onClick={() => setSosCallReady(false)}>Cancel</button></p>}</div>
     </section>
     <section><h2>Emergency numbers</h2><ul className="contacts">{CONTACTS.map((c) => <li key={c.number}><a className={c.primary ? "call primary" : "call"} href={`tel:${c.number}`}><span>{tx(c.label)}{c.note && <small>{tx(c.note)}</small>}</span><strong>{c.number}</strong></a></li>)}</ul></section>
+    <NearestHelp language={lang}/>
     <section className="panel"><h2>Generate an SOS message</h2><p>Copy a ready-made distress message to share with family or responders.</p><div className="row"><button onClick={() => copyMessage(true)}>Copy with my location</button><button className="ghost" onClick={() => copyMessage(false)}>Copy message only</button></div><p role="status" className="status">{status}</p>{message && <pre className="msg">{message}</pre>}<div className="row"><button className="ghost" onClick={shareLocation}>Share my location</button></div>{locationLink && <p className="status"><a href={locationLink} target="_blank" rel="noreferrer">Open my location in Maps</a></p>}</section>
     <section className="panel"><h2>My emergency note</h2><p>Save important details on this device, such as a meeting point or medical information.</p><label className="note-label" htmlFor="emergency-note">Your note <span>Saved automatically</span></label><textarea id="emergency-note" value={note} onChange={(e) => saveNote(e.target.value)} placeholder="Type your emergency details here…" rows={4}/></section>
   </></Localize>;
@@ -351,6 +353,9 @@ export default function Home() {
   const tx = (text) => translate(lang, text);
   const [listening, setListening] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
+  const [voiceTranscript, setVoiceTranscript] = useState("");
+  const [voiceInput, setVoiceInput] = useState("");
+  const [voiceSupported, setVoiceSupported] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [medicinePanelOpen, setMedicinePanelOpen] = useState(false);
   const [medicineQuestion, setMedicineQuestion] = useState("");
@@ -367,16 +372,16 @@ export default function Home() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-IN";
+      utterance.lang = lang === "hi" ? "hi-IN" : lang === "or" ? "or-IN" : "en-IN";
       utterance.onend = () => onDone?.();
       utterance.onerror = () => onDone?.();
       window.speechSynthesis.speak(utterance);
     } else onDone?.();
   }
-  function startVoiceAssistant() {
+  async function startVoiceAssistant() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      speak("Voice recognition is not supported by this browser. Try the latest Chrome or Edge.");
+      setVoiceSupported(false); setVoiceStatus("Voice is not supported in this browser. Please type instead.");
       return;
     }
     if (listening) {
@@ -385,6 +390,9 @@ export default function Home() {
       setVoiceStatus("Voice assistant stopped.");
       return;
     }
+    setVoiceSupported(true); setVoiceTranscript("");
+    if (!window.isSecureContext) { setVoiceStatus("Voice needs HTTPS. Open the secure app address and try again."); return; }
+    try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); stream.getTracks().forEach((track) => track.stop()); } catch (error) { setVoiceStatus(error.name === "NotAllowedError" || error.name === "PermissionDeniedError" ? "Allow microphone in browser settings, then try again." : error.name === "NotFoundError" ? "No microphone was found. Connect or enable a microphone, then try again." : "Microphone could not start. Check browser settings and try again."); return; }
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
     recognition.lang = lang === "or" ? "or-IN" : lang === "hi" ? "hi-IN" : "en-IN";
@@ -392,23 +400,28 @@ export default function Home() {
     recognition.interimResults = false;
     recognition.onstart = () => {
       setListening(true);
-      setVoiceStatus("Listening. Say “open Radar page”, “show guides”, “open Go-bag”, “About”, or “emergency help”.");
+      setVoiceStatus("Listening... speak now"); // setVoiceStatus("Listening. Say “open Radar page”, “show guides”, “open Go-bag”, “About”, or “emergency help”.");
     };
     recognition.onresult = (event) => {
       const result = event.results?.[event.resultIndex] || event.results?.[0];
-      const command = (result?.[0]?.transcript || "").toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+      const transcript = result?.[0]?.transcript || "";
+      setVoiceTranscript(transcript);
+      const command = transcript.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
       if (/\b(radar|nearby|hazard|alerts?)\b/.test(command)) { setTab("radar"); speak("Opening Radar."); }
       else if (/\b(guides?|guide page|earthquake|flood|fire|cyclone|tsunami|disaster)\b/.test(command)) { setTab("guides"); speak("Opening Guides."); }
       else if (/\b(go\s?-?\s?bag|gobag|checklist|kit|supplies)\b/.test(command)) { setTab("kit"); speak("Opening Go-bag."); }
       else if (/\b(about|about page|project|creator)\b/.test(command)) { setTab("about"); speak("Opening About."); }
       else if (/\b(sos|emergency|call|ambulance|police)\b/.test(command)) { setTab("sos"); speak("Opening SOS emergency help. Tap an emergency number to place a call."); }
-      else { speak("I did not catch that. Tap Voice and say open Radar, open Guides, open Go-bag, About, or SOS."); }
+      else { speak(lang === "hi" ? "मैं समझ नहीं पाया, कृपया फिर से कोशिश करें।" : lang === "or" ? "ମୁଁ ବୁଝିପାରିଲି ନାହିଁ, ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" : "I did not understand, please try again."); }
     };
     recognition.onerror = (event) => {
       setListening(false);
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") speak("Microphone permission is needed. Allow it in browser settings, then tap Voice again.");
-      else if (event.error === "no-speech") speak("I did not hear speech. Tap Voice and speak after Listening appears.");
-      else if (event.error !== "aborted") speak("Voice recognition had a problem. Check your microphone and try again.");
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") setVoiceStatus("Allow microphone in browser settings, then try again.");
+      else if (event.error === "no-speech") setVoiceStatus("No speech heard. Tap Try Again and speak after Listening appears.");
+      else if (event.error === "audio-capture") setVoiceStatus("Microphone is busy or unavailable. Check that it is connected and try again.");
+      else if (event.error === "network") setVoiceStatus("Voice recognition needs internet in this browser. Check your connection and try again.");
+      else if (event.error === "aborted") setVoiceStatus("Listening stopped.");
+      else setVoiceStatus("Voice recognition failed. Check microphone access and try again.");
     };
     recognition.onend = () => setListening(false);
     try { recognition.start(); } catch { setListening(false); speak("Voice assistant could not start. Please try again."); }
@@ -509,7 +522,7 @@ export default function Home() {
   <button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading medicine... please wait" : "Ask Medicine AI"}</button>
   {medicineLoading && <p className="medicine-loading" role="status" aria-live="polite">Reading medicine... please wait</p>}
 </form>{medicineError && <><p className="medicine-error" role="alert">{medicineError}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button></>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer"><strong>This does not diagnose or prescribe. Please ask a doctor or pharmacist.</strong><span>Medicine AI must not provide or be used to decide a dose or treatment.</span></p></section></aside></div>}
-    <header className="top"><div className="brand-group"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span/><span/><span/></button><a className="brand" href="#home" onClick={() => changeSection("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a></div><div className="header-actions"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "☀" : "☾"}</span></button></div></header>
-    {voiceStatus && <p className="voice-status" role="status" aria-live="polite">{voiceStatus}</p>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => changeSection(id)}><span className="nav-icon" aria-hidden="true">{{sos:"\uD83D\uDEA8",radar:"\uD83D\uDCE1",guides:"\uD83D\uDCD6",kit:"\uD83C\uDF92",about:"\u2139\uFE0F"}[id]}</span>{label}</button>)}</nav>
+    <header className="top"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><a className="brand" href="#home" onClick={() => changeSection("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "🌙" : "☀️"}</span></button><div className="header-secondary"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button></div></header>
+    {voiceStatus && <div className={`voice-status ${listening ? "is-listening" : ""}`} role="status" aria-live="polite"><span>{voiceStatus}</span>{voiceTranscript && <p className="voice-transcript">You said: {voiceTranscript}</p>}{!listening && <button type="button" className="ghost" onClick={startVoiceAssistant}>Try Again</button>}{!voiceSupported && <form className="voice-fallback" onSubmit={(event) => { event.preventDefault(); const value = voiceInput.trim().toLowerCase(); setVoiceTranscript(voiceInput); setVoiceStatus("I did not understand, please try again."); if (/radar/.test(value)) changeSection("radar"); else if (/guide/.test(value)) changeSection("guides"); else if (/sos|emergency/.test(value)) changeSection("sos"); else if (/go.?bag|kit/.test(value)) changeSection("kit"); else if (/about/.test(value)) changeSection("about"); }}> <label htmlFor="voice-fallback-input">Type a section to open</label><input id="voice-fallback-input" value={voiceInput} onChange={(event) => setVoiceInput(event.target.value)} /><button type="submit">Open</button></form>}</div>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => changeSection(id)}><span className="nav-icon" aria-hidden="true">{{sos:"\uD83D\uDEA8",radar:"\uD83D\uDCE1",guides:"\uD83D\uDCD6",kit:"\uD83C\uDF92",about:"\u2139\uFE0F"}[id]}</span>{label}</button>)}</nav>
   </></Localize></LanguageContext.Provider>;
 }
