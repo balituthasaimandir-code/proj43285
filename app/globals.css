@@ -210,3 +210,15 @@ header.top {
 .radar-area-search { display:grid;gap:.4rem;margin:0 0 1rem;padding:.8rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface); }
 .radar-area-search>div { display:flex;gap:.45rem; }.radar-area-search input { min-width:0;flex:1;min-height:46px;padding:.65rem;border:1px solid var(--line);border-radius:.6rem;background:var(--paper);color:var(--ink);font:inherit; }.radar-area-search button { min-height:46px; }.radar-area-search>button { justify-self:start; }
 @media (max-width:380px) { .near-now-card { padding:.8rem; }.radar-area-search>div { flex-wrap:wrap; }.radar-area-search input { flex-basis:100%; }.radar-area-search>div button { flex:1; } }
+
+.helplines { margin:1rem 0;scroll-margin-top:1rem; }
+.helpline-search-label { display:block;margin:.35rem 0;font-weight:750; }
+.helpline-search { width:100%;min-height:48px;padding:.65rem .8rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface);color:var(--ink);font:inherit; }
+.helpline-card { display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:.65rem;margin:.65rem 0;padding:.75rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface); }
+.helpline-icon { font-size:1.8rem; }.helpline-copy h3 { margin:0 0 .2rem;color:var(--ink); }.helpline-copy p { margin:0;color:var(--muted);font-size:.86rem; }
+.helpline-numbers { grid-column:1 / -1;display:flex;gap:.55rem;flex-wrap:wrap; }
+.helpline-numbers a { display:flex;align-items:center;justify-content:center;gap:.5rem;min-width:7.5rem;min-height:48px;padding:.55rem .8rem;border-radius:.65rem;background:var(--safe);color:#fff;text-decoration:none; }
+.helpline-numbers strong { font-size:1.15rem; }.helpline-numbers span { font-weight:800; }
+.helpline-sources { margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface); }.helpline-sources p,.helpline-sources li { font-size:.85rem; }.helpline-sources ul { padding-left:1.2rem; }
+.offline-pack { margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.8rem;background:var(--soft); }.offline-pack h3 { color:var(--ink); }.offline-pack p { margin:.2rem 0 .5rem; }.offline-pack button { min-height:46px;padding:.6rem .9rem;border:0;border-radius:.65rem;background:var(--safe);color:#fff;font-weight:850; }
+.side-menu-panel .offline-pack { margin-top:1.2rem; }

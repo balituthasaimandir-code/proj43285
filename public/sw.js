@@ -1,4 +1,5 @@
-const CACHE_NAME = "saferouteplus-offline-v6";
+const CACHE_NAME = "saferouteplus-offline-v7";
+const READY_KEY = "/_offline-pack-ready.json";
 const PUBLIC_FILES = ["/manifest.json", "/saferouteplus-icon.svg", "/saferouteplus.png", "/newappqr.png"];
 const STATIC_PATH = "/_next/static/";
 
@@ -16,16 +17,11 @@ async function precacheApp() {
 
   const stylesheets = [...assets].filter((asset) => asset.includes("/_next/static/css/"));
   for (const stylesheet of stylesheets) {
-    try {
-      const response = await fetch(stylesheet);
-      if (response.ok) {
-        const css = await response.clone().text();
-        await cache.put(stylesheet, response);
-        for (const match of css.matchAll(/url\(["']?(\/\_next\/static\/[^)'"\s]+)["']?\)/g)) {
-          assets.add(new URL(match[1], self.location.origin).href);
-        }
-      }
-    } catch {}
+    const response = await fetch(stylesheet);
+    if (!response.ok) throw new Error(`Failed to cache ${stylesheet}`);
+    const css = await response.clone().text();
+    await cache.put(stylesheet, response);
+    for (const match of css.matchAll(/url\(["']?(\/\_next\/static\/[^)'"\s]+)["']?\)/g)) assets.add(new URL(match[1], self.location.origin).href);
   }
 
   const downloads = [...assets].filter((asset) => !asset.includes("/_next/static/css/"));
@@ -37,6 +33,14 @@ async function precacheApp() {
   if (results.some((result) => result.status === "rejected")) {
     throw new Error("Some SafeRoutePlus files could not be saved offline.");
   }
+  const entries = await cache.keys();
+  let bytes = 0;
+  for (const request of entries) {
+    const response = await cache.match(request);
+    if (response) bytes += Number(response.headers.get("content-length")) || (await response.clone().arrayBuffer()).byteLength;
+  }
+  await cache.put(READY_KEY, new Response(JSON.stringify({ ready: true, bytes, savedAt: new Date().toISOString() }), { headers: { "Content-Type": "application/json" } }));
+  return { bytes };
 }
 
 self.addEventListener("install", (event) => {
@@ -49,15 +53,23 @@ self.addEventListener("activate", (event) => {
     await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window" });
-    clients.forEach((client) => client.postMessage({ type: "OFFLINE_READY", version: CACHE_NAME }));
+    const cache = await caches.open(CACHE_NAME);
+    const ready = await cache.match(READY_KEY);
+    clients.forEach((client) => client.postMessage({ type: ready ? "OFFLINE_READY" : "OFFLINE_NOT_READY", version: CACHE_NAME }));
   })());
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type !== "CHECK_OFFLINE_READY") return;
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.match("/")).then((page) => {
-    event.source?.postMessage({ type: page ? "OFFLINE_READY" : "OFFLINE_NOT_READY", version: CACHE_NAME });
-  }));
+  if (event.data?.type === "CHECK_OFFLINE_READY") {
+    event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
+      const ready = await cache.match(READY_KEY);
+      const data = ready ? await ready.json() : {};
+      event.source?.postMessage({ type: ready ? "OFFLINE_READY" : "OFFLINE_NOT_READY", version: CACHE_NAME, bytes: data.bytes || 0 });
+    }));
+  }
+  if (event.data?.type === "DOWNLOAD_OFFLINE_PACK") {
+    event.waitUntil(precacheApp().then(({ bytes }) => event.source?.postMessage({ type: "OFFLINE_READY", version: CACHE_NAME, bytes })).catch(() => event.source?.postMessage({ type: "OFFLINE_FAILED", version: CACHE_NAME })));
+  }
 });
 
 self.addEventListener("push", (event) => {

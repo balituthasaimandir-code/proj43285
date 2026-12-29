@@ -13,6 +13,7 @@ export default function InstallApp() {
     const checkOfflineReady = () => navigator.serviceWorker?.controller?.postMessage({ type: "CHECK_OFFLINE_READY" });
     const onWorkerMessage = (event) => {
       if (mounted && event.data?.type === "OFFLINE_READY") setOfflineReady(true);
+      if (mounted && event.data?.type === "OFFLINE_NOT_READY") setOfflineReady(false);
     };
     const onOnline = () => setOnline(true);
     const onOffline = () => setOnline(false);

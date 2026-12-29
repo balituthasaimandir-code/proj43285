@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const CATEGORIES = [
   ["hospital", "🏥", { en: "Hospital", hi: "अस्पताल", or: "ଡାକ୍ତରଖାନା" }],
@@ -15,6 +15,7 @@ const COPY = {
 
 export default function NearestHelp({ language = "en" }) {
   const text = COPY[language] || COPY.en;
+  const offlineStamp = language === "hi" ? "ऑफलाइन — आखिरी अपडेट" : language === "or" ? "ଅଫଲାଇନ୍ — ଶେଷ ଅପଡେଟ୍" : "Offline — last updated";
   const [category, setCategory] = useState("");
   const [places, setPlaces] = useState([]);
   const [status, setStatus] = useState("");
@@ -22,8 +23,26 @@ export default function NearestHelp({ language = "en" }) {
   const [selectedArea, setSelectedArea] = useState("");
   const [origin, setOrigin] = useState(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("saferoute-help-last") || "null");
+      if (saved?.origin) {
+        setOrigin(saved.origin); setSelectedArea(saved.selectedArea || ""); setCategory(saved.category || "");
+        if (saved.places) setPlaces(saved.places);
+        if (!navigator.onLine && saved.places) setStatus(`${offlineStamp} ${new Date(saved.savedAt).toLocaleString()}`);
+      }
+      const location = JSON.parse(localStorage.getItem("saferoute-help-location") || "null");
+      if (location?.origin) { setOrigin(location.origin); setSelectedArea(location.selectedArea || ""); }
+    } catch {}
+  }, []);
   async function search(type, location, isArea = false) {
-    if (!navigator.onLine) { setStatus(text.offline); return; }
+    if (!navigator.onLine) {
+      if (location?.latitude != null && location?.longitude != null) {
+        const key = `saferoute-help-${type}-${Number(location.latitude).toFixed(3)}-${Number(location.longitude).toFixed(3)}`;
+        try { const saved = JSON.parse(localStorage.getItem(key) || "null"); if (saved?.places) { setCategory(type); setPlaces(saved.places); setStatus(`${offlineStamp} ${new Date(saved.savedAt).toLocaleString()}`); return; } } catch {}
+      }
+      setStatus("Internet needed for new search. Call 112 in emergency."); return;
+    }
     setCategory(type); setPlaces([]); setBusy(true); setStatus("");
     const radii = [5000, 10000, 25000, 50000];
     try {
@@ -36,7 +55,16 @@ export default function NearestHelp({ language = "en" }) {
         if (!response.ok) throw new Error("lookup");
         const data = await response.json();
         if (data.origin) setOrigin(data.origin);
-        if (data.places?.length) { setPlaces(data.places); setStatus(""); return; }
+        if (data.places?.length) {
+          setPlaces(data.places); setStatus("");
+          const center = data.origin || location;
+          try {
+            const savedAt = new Date().toISOString();
+            localStorage.setItem(`saferoute-help-${type}-${Number(center.latitude ?? center.lat).toFixed(3)}-${Number(center.longitude ?? center.lon).toFixed(3)}`, JSON.stringify({ places: data.places, savedAt }));
+            localStorage.setItem("saferoute-help-last", JSON.stringify({ places: data.places, savedAt, origin, category: type, selectedArea }));
+          } catch {}
+          return;
+        }
       }
       setStatus(text.empty);
     } catch { setStatus(navigator.onLine ? text.empty : text.offline); }
@@ -54,6 +82,7 @@ export default function NearestHelp({ language = "en" }) {
       if (!response.ok || !data.origin) { setSelectedArea(""); setOrigin(null); setStatus(text.notFound); return; }
       setOrigin({ latitude: data.origin.lat, longitude: data.origin.lon });
       setSelectedArea(area.trim()); setCategory(""); setStatus("");
+      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: data.origin.lat, longitude: data.origin.lon }, selectedArea: area.trim() })); } catch {}
     } catch { setStatus(navigator.onLine ? text.notFound : text.offline); }
     finally { setBusy(false); }
   }
@@ -65,6 +94,7 @@ export default function NearestHelp({ language = "en" }) {
       setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude });
       setSelectedArea(language === "hi" ? "आपकी वर्तमान लोकेशन" : language === "or" ? "ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ଅବସ୍ଥାନ" : "Your current location");
       setCategory(""); setPlaces([]); setBusy(false);
+      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: position.coords.latitude, longitude: position.coords.longitude }, selectedArea: "" })); } catch {}
     }, () => { setBusy(false); setStatus(text.denied); }, { enableHighAccuracy: true, timeout: 12000 });
   }
   function directions(place) {
