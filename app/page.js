@@ -73,8 +73,8 @@ function Sos() {
   </></Localize>;
 }
 
-function Radar() {
-  const { tx } = useLanguage();
+function Radar({ onOpenGuides }) {
+  const { tx, lang } = useLanguage();
   const [position, setPosition] = useState(null);
   const [radiusKm, setRadiusKm] = useState(100);
   const [events, setEvents] = useState([]);
@@ -88,6 +88,9 @@ function Radar() {
   const [weatherStatus, setWeatherStatus] = useState("");
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherRefreshKey, setWeatherRefreshKey] = useState(0);
+  const [areaInput, setAreaInput] = useState("");
+  const [areaName, setAreaName] = useState("");
+  const [areaError, setAreaError] = useState("");
 
   useEffect(() => {
     try {
@@ -109,6 +112,23 @@ function Radar() {
     if (!navigator.geolocation) { setStatus("Location is unavailable on this device."); return; }
     setStatus("Finding your location...");
     navigator.geolocation.getCurrentPosition((p) => setPosition({ latitude: p.coords.latitude, longitude: p.coords.longitude }), () => setStatus("Location permission was unavailable. Allow location to find reports near you."), { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  async function searchArea(event) {
+    event.preventDefault();
+    const query = areaInput.trim();
+    if (!query) return;
+    if (!navigator.onLine) { setAreaError("Internet is needed to search an area."); return; }
+    setAreaError("Searching area...");
+    try {
+      const params = new URLSearchParams({ type: "locate", radius: "5000", area: query });
+      const response = await fetch(`/api/nearest-help?${params}`);
+      const result = await response.json();
+      if (!response.ok || !result.origin) { setAreaError("Area not found. Check spelling and try again."); return; }
+      setAreaName(query);
+      setPosition({ latitude: result.origin.lat, longitude: result.origin.lon });
+      setAreaError("");
+    } catch { setAreaError(navigator.onLine ? "Area not found. Check spelling and try again." : "Internet is needed to search an area."); }
   }
 
   useEffect(() => {
@@ -219,8 +239,25 @@ function Radar() {
 
   const typeInfo = { EQ: ["Earthquake", "〰️"], TC: ["Cyclone", "🌀"], FL: ["Flood", "🌊"], WF: ["Wildfire", "🔥"], VO: ["Volcano", "🌋"] };
   const locationUrl = position ? `https://maps.google.com/?q=${position.latitude},${position.longitude}` : "#";
+  const rankAlert = (event) => {
+    const level = String(event.alertLevel || "").toLowerCase();
+    if (level.includes("red")) return 4;
+    if (level.includes("orange")) return 3;
+    if (level.includes("yellow")) return 2;
+    if (level.includes("green")) return 1;
+    const magnitude = Number(String(event.detail || "").match(/[\d.]+/)?.[0] || 0);
+    return event.type === "EQ" ? (magnitude >= 6 ? 4 : magnitude >= 5 ? 3 : magnitude >= 4 ? 2 : 1) : 1;
+  };
+  const nearAlert = events.filter((event) => rankAlert(event) >= 2).sort((a, b) => rankAlert(b) - rankAlert(a))[0];
+  const nearGuide = nearAlert?.type === "EQ" ? "Earthquake" : nearAlert?.type === "FL" ? "Flood" : nearAlert?.type === "TC" ? "Cyclone" : nearAlert?.type === "WF" ? "Fire" : "Guides";
+  const nearCopy = lang === "hi" ? { title: "अभी आपके पास", safe: "अभी आपके पास कोई गंभीर चेतावनी नहीं है। सुरक्षित रहें।", action: "अभी क्या करें", guide: "गाइड खोलें", empty: "अलर्ट देखने के लिए क्षेत्र खोजें या लोकेशन दें।", area: "शहर या क्षेत्र", placeholder: "भुवनेश्वर, कटक, पुरी...", search: "खोजें", locate: "मेरी लोकेशन", last: "आखिरी अपडेट", steps: ["आधिकारिक निर्देशों का पालन करें।", "खतरे से दूर सुरक्षित जगह पर जाएँ।", "आपातकाल में 112 पर कॉल करें।"] } : lang === "or" ? { title: "ଏବେ ଆପଣଙ୍କ ନିକଟରେ", safe: "ଏବେ ଆପଣଙ୍କ ନିକଟରେ ଗମ୍ଭୀର ସତର୍କତା ନାହିଁ। ସୁରକ୍ଷିତ ରୁହନ୍ତୁ।", action: "ଏବେ କଣ କରିବେ", guide: "ଗାଇଡ୍ ଖୋଲନ୍ତୁ", empty: "ସତର୍କତା ଦେଖିବାକୁ ଅଞ୍ଚଳ ଖୋଜନ୍ତୁ କିମ୍ବା ଅବସ୍ଥାନ ଦିଅନ୍ତୁ।", area: "ସହର କିମ୍ବା ଅଞ୍ଚଳ", placeholder: "ଭୁବନେଶ୍ୱର, କଟକ, ପୁରୀ...", search: "ଖୋଜନ୍ତୁ", locate: "ମୋ ଅବସ୍ଥାନ", last: "ଶେଷ ଅପଡେଟ୍", steps: ["ସରକାରୀ ନିର୍ଦ୍ଦେଶ ମାନନ୍ତୁ।", "ବିପଦଠାରୁ ଦୂରେ ସୁରକ୍ଷିତ ସ୍ଥାନକୁ ଯାଆନ୍ତୁ।", "ଜରୁରୀ ସମୟରେ 112 କୁ କଲ୍ କରନ୍ତୁ।"] } : { title: "Near You Now", safe: "No serious alert near you right now. Stay safe.", action: "What to do now", guide: "Open Guide", empty: "Search an area or use your location to check nearby alerts.", area: "Enter city or area", placeholder: "Bhubaneswar, Cuttack, Puri...", search: "Search", locate: "Use My Location", last: "Last updated", steps: ["Follow official instructions.", "Move to a safer place away from the hazard.", "Call 112 in an emergency."] };
 
   return <Localize><section>
+    <div className="near-now-card" data-severity={nearAlert ? (rankAlert(nearAlert) >= 4 ? "danger" : rankAlert(nearAlert) === 3 ? "warning" : "watch") : "safe"}>
+      <span className="eyebrow">{nearCopy.title}</span>
+      {nearAlert ? <><h2>{nearAlert.type === "EQ" ? "Earthquake" : typeInfo[nearAlert.type]?.[0] || nearAlert.type}</h2><p><strong>{nearAlert.name}</strong>{nearAlert.time ? ` · ${new Date(nearAlert.time).toLocaleString()}` : ""}</p><h3>{nearCopy.action}</h3><ol>{nearCopy.steps.map((step) => <li key={step}>{step}</li>)}</ol><button type="button" className="near-guide-button" onClick={() => onOpenGuides(nearGuide)}>{nearCopy.guide}</button></> : position && sources && (sources.gdacs || sources.usgs) ? <><p className="near-safe-message">{nearCopy.safe}</p><small>{nearCopy.last} {checkedAt ? new Date(checkedAt).toLocaleString() : ""}{offline ? " · Offline" : ""}</small></> : <p>{nearCopy.empty}</p>}
+    </div>
+    <form className="radar-area-search" onSubmit={searchArea}><label htmlFor="radar-area">{nearCopy.area}</label><div><input id="radar-area" value={areaInput} onChange={(event) => setAreaInput(event.target.value)} placeholder={nearCopy.placeholder}/><button type="submit">{nearCopy.search}</button></div><button type="button" className="ghost" onClick={() => { setAreaName(""); locate(); }}>{nearCopy.locate}</button>{areaError && <p role="status">{areaError}</p>}{areaName && <p role="status">{nearCopy.near} {areaName}</p>}</form>
     <div className="radar-head"><div><span className="eyebrow">LIVE HAZARD RADAR</span><h2>Nearby reported hazards</h2><p>Check official event reports around your current location.</p></div><div className="radar-art" aria-hidden="true"><span>⌖</span><i/><b/></div></div>
     <div className="panel radar-panel">
       <div className="radar-controls"><button onClick={locate}>{position ? "Refresh my location" : "Use my location"}</button><label>Search radius<select value={radiusKm} onChange={(e) => setRadiusKm(Number(e.target.value))}><option value={100}>100 km</option><option value={250}>250 km</option><option value={500}>500 km</option></select></label></div>
@@ -328,9 +365,9 @@ function NotificationControls({ position }) {
   return <Localize><div className="panel notification-panel"><span className="eyebrow">BACKGROUND ALERTS</span><h3>500 km notifications</h3><p>Get a push notification for new nearby reports, including when SafeRoutePlus is closed. Your saved location is stored to calculate the distance.</p><div className="row">{enabled ? <button className="ghost" onClick={disable}>Turn off alerts</button> : <button disabled={!position || !configured} onClick={enable}>{!position ? "Locate yourself first" : configured ? "Enable automatic alerts" : "Push setup required"}</button>}<button className="ghost" onClick={demo}>Send demo notification</button></div>{message && <p role="status" className="status">{message}</p>}{!configured && <p className="setup-note">Closed-app delivery needs server keys and an active scheduled monitor. The demo works without them.</p>}</div></Localize>;
 }
 
-function Guides() {
+function Guides({ initialKey }) {
   const { tx } = useLanguage();
-  const [key, setKey] = useState("Earthquake"); const g = GUIDES[key];
+  const [key, setKey] = useState(initialKey || "Earthquake"); const g = GUIDES[key];
   return <Localize><section><span className="eyebrow">BE PREPARED</span><h2>Disaster guides</h2><div className="disaster-grid">{Object.entries(GUIDES).map(([name, v]) => <button key={name} className={`disaster-card ${key === name ? "selected" : ""} art-${v.art}`} onClick={() => setKey(name)} aria-pressed={key === name}><span className="disaster-art" aria-hidden="true">{v.icon}</span><strong>{tx(name)}</strong><span className="card-arrow">↗</span></button>)}</div><div className="guide-detail"><span className="eyebrow">{tx(g.tagline)}</span><h2>{g.icon} {tx(key)}</h2><ol className="steps">{g.steps.map(([title, body]) => <li key={title}><h3>{tx(title)}</h3><p>{tx(body)}</p></li>)}</ol></div></section></Localize>;
 }
 
@@ -351,6 +388,7 @@ function About() {
 
 export default function Home() {
   const [tab, setTab] = useState("sos"); const [theme, setTheme] = useState("light");
+  const [guideTarget, setGuideTarget] = useState("Earthquake");
   const [lang, setLang] = useState("en");
   const tx = (text) => translate(lang, text);
   const [listening, setListening] = useState(false);
@@ -525,6 +563,6 @@ export default function Home() {
   {medicineLoading && <p className="medicine-loading" role="status" aria-live="polite">Reading medicine... please wait</p>}
 </form>{medicineError && <><p className="medicine-error" role="alert">{medicineError}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button></>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer"><strong>This does not diagnose or prescribe. Please ask a doctor or pharmacist.</strong><span>Medicine AI must not provide or be used to decide a dose or treatment.</span></p></section></aside></div>}
     <header className="top"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><a className="brand" href="#home" onClick={() => changeSection("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "🌙" : "☀️"}</span></button><div className="header-secondary"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button></div></header>
-    {voiceStatus && <div className={`voice-status ${listening ? "is-listening" : ""}`} role="status" aria-live="polite"><span>{voiceStatus}</span>{voiceTranscript && <p className="voice-transcript">You said: {voiceTranscript}</p>}{!listening && <button type="button" className="ghost" onClick={startVoiceAssistant}>Try Again</button>}{!voiceSupported && <form className="voice-fallback" onSubmit={(event) => { event.preventDefault(); const value = voiceInput.trim().toLowerCase(); setVoiceTranscript(voiceInput); setVoiceStatus("I did not understand, please try again."); if (/radar/.test(value)) changeSection("radar"); else if (/guide/.test(value)) changeSection("guides"); else if (/sos|emergency/.test(value)) changeSection("sos"); else if (/go.?bag|kit/.test(value)) changeSection("kit"); else if (/about/.test(value)) changeSection("about"); }}> <label htmlFor="voice-fallback-input">Type a section to open</label><input id="voice-fallback-input" value={voiceInput} onChange={(event) => setVoiceInput(event.target.value)} /><button type="submit">Open</button></form>}</div>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar/>}{tab === "guides" && <Guides/>}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => changeSection(id)}><span className="nav-icon" aria-hidden="true">{{sos:"\uD83D\uDEA8",radar:"\uD83D\uDCE1",guides:"\uD83D\uDCD6",kit:"\uD83C\uDF92",about:"\u2139\uFE0F"}[id]}</span>{label}</button>)}</nav>
+    {voiceStatus && <div className={`voice-status ${listening ? "is-listening" : ""}`} role="status" aria-live="polite"><span>{voiceStatus}</span>{voiceTranscript && <p className="voice-transcript">You said: {voiceTranscript}</p>}{!listening && <button type="button" className="ghost" onClick={startVoiceAssistant}>Try Again</button>}{!voiceSupported && <form className="voice-fallback" onSubmit={(event) => { event.preventDefault(); const value = voiceInput.trim().toLowerCase(); setVoiceTranscript(voiceInput); setVoiceStatus("I did not understand, please try again."); if (/radar/.test(value)) changeSection("radar"); else if (/guide/.test(value)) changeSection("guides"); else if (/sos|emergency/.test(value)) changeSection("sos"); else if (/go.?bag|kit/.test(value)) changeSection("kit"); else if (/about/.test(value)) changeSection("about"); }}> <label htmlFor="voice-fallback-input">Type a section to open</label><input id="voice-fallback-input" value={voiceInput} onChange={(event) => setVoiceInput(event.target.value)} /><button type="submit">Open</button></form>}</div>}<main>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar onOpenGuides={(key) => { setGuideTarget(key); changeSection("guides"); }}/ >}{tab === "guides" && <Guides initialKey={guideTarget}/ >}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</main><nav className="nav" aria-label="Sections">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => changeSection(id)}><span className="nav-icon" aria-hidden="true">{{sos:"\uD83D\uDEA8",radar:"\uD83D\uDCE1",guides:"\uD83D\uDCD6",kit:"\uD83C\uDF92",about:"\u2139\uFE0F"}[id]}</span>{label}</button>)}</nav>
   </></Localize></LanguageContext.Provider>;
 }

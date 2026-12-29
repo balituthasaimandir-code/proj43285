@@ -196,3 +196,17 @@ header.top {
 .contact-error { margin:.45rem 0;color:var(--alarm);font-weight:750; }
 .contact-sos-button { width:100%;min-height:54px;margin-top:.65rem;padding:.75rem;border:2px solid var(--alarm);border-radius:.8rem;background:var(--alarm);color:#fff;font:inherit;font-weight:900; }
 .contact-send { margin-top:.7rem;padding:.7rem;border-radius:.75rem;background:var(--soft); }.contact-send p { color:var(--ink);overflow-wrap:anywhere; }.contact-send-row { display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.45rem 0;border-top:1px solid var(--line); }.contact-send-row strong { flex:1 1 100%; }.contact-send-row a { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem .8rem;border-radius:.6rem;background:var(--safe);color:#fff;font-weight:800;text-decoration:none; }
+
+.near-now-card { margin:0 0 1rem;padding:1rem;border:2px solid #14785b;border-radius:1rem;background:var(--surface);color:var(--ink); }
+.near-now-card[data-severity="safe"] { border-color:#168453;background:color-mix(in srgb,#168453 9%,var(--surface)); }
+.near-now-card[data-severity="watch"] { border-color:#d5a500;background:color-mix(in srgb,#ffd84d 14%,var(--surface)); }
+.near-now-card[data-severity="warning"] { border-color:#e97916;background:color-mix(in srgb,#f08a24 14%,var(--surface)); }
+.near-now-card[data-severity="danger"] { border-color:#d62f2f;background:color-mix(in srgb,#e3342f 14%,var(--surface)); }
+.near-now-card .eyebrow,.near-now-card h2,.near-now-card h3,.near-now-card p,.near-now-card small { color:var(--ink); }
+.near-now-card ol { margin:.3rem 0 .8rem;padding-left:1.35rem; }.near-now-card li { margin:.25rem 0; }
+.near-safe-message { font-size:1.12rem;font-weight:850; }
+.near-guide-button { min-height:46px;padding:.65rem 1rem;border:0;border-radius:.65rem;background:var(--safe);color:#fff;font-weight:850; }
+.near-offline { display:block;margin-top:.5rem;font-weight:800; }
+.radar-area-search { display:grid;gap:.4rem;margin:0 0 1rem;padding:.8rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface); }
+.radar-area-search>div { display:flex;gap:.45rem; }.radar-area-search input { min-width:0;flex:1;min-height:46px;padding:.65rem;border:1px solid var(--line);border-radius:.6rem;background:var(--paper);color:var(--ink);font:inherit; }.radar-area-search button { min-height:46px; }.radar-area-search>button { justify-self:start; }
+@media (max-width:380px) { .near-now-card { padding:.8rem; }.radar-area-search>div { flex-wrap:wrap; }.radar-area-search input { flex-basis:100%; }.radar-area-search>div button { flex:1; } }
