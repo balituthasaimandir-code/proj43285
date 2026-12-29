@@ -204,6 +204,27 @@ header.top {
 .checkin-send>small { display:block;margin-top:.35rem;color:var(--safe);font-weight:750; }
 @media (max-width:360px) { .checkin-actions button { font-size:.95rem;padding:.65rem .4rem; } }
 .school-screen { max-width:52rem;margin:0 auto; }
+.school-off { min-height:56px;padding:.75rem 1rem;font-size:1rem; }
+.school-weather { margin:1rem 0;padding:1rem;border:2px solid var(--line);border-radius:1rem;background:var(--surface);color:var(--ink); }
+.school-weather h2 { margin:0 0 .8rem;font-size:1.35rem; }
+.school-weather-search { display:grid;gap:.4rem; }
+.school-weather-search label { font-weight:850; }
+.school-weather-search>div { display:flex;gap:.5rem; }
+.school-weather-search input { min-width:0;min-height:48px;flex:1;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper);color:var(--ink);font:inherit; }
+.school-weather-search button,.school-weather-locate { min-height:48px;padding:.65rem .9rem;border:2px solid var(--safe);border-radius:.65rem;background:var(--safe);color:#fff;font:inherit;font-weight:850; }
+.school-weather-locate { width:100%;margin-top:.55rem; }
+.school-weather-summary { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.8rem; }
+.school-weather-summary article { min-width:0;display:grid;gap:.35rem;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--paper); }
+.school-weather-summary strong { color:var(--muted); }
+.school-weather-summary span { font-size:1.05rem;font-weight:800;overflow-wrap:anywhere; }
+.school-weather-summary b { font-size:1.65rem; }
+.school-weather-summary small { font-size:.9rem;font-weight:800; }
+.school-weather-status { margin:.65rem 0 0;color:var(--muted);font-size:.9rem;font-weight:750;overflow-wrap:anywhere; }
+.school-weather-warning { margin-top:.8rem;padding:.85rem;border:2px solid #b42318;border-radius:.8rem;background:#fff1f0;color:#5c1510; }
+.school-weather-warning h3 { margin:0 0 .4rem;color:#8e1b12; }
+.school-weather-warning p { margin:.4rem 0 .65rem;font-weight:850; }
+.school-weather-warning ol { margin:.4rem 0 0;padding-left:1.35rem; }
+.school-weather-warning li { margin:.35rem 0;line-height:1.4; }
 .school-heading { display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface);color:var(--ink); }
 .school-heading h1 { margin:.2rem 0;font-size:clamp(1.5rem,6vw,2.3rem);line-height:1.15;overflow-wrap:anywhere; }
 .school-heading p { margin:.25rem 0 0;color:var(--muted);font-weight:750; }
@@ -240,7 +261,7 @@ header.top {
 .school-safety-card ol { display:grid;gap:.55rem;list-style:none;margin:0;padding:0 .8rem .8rem; }
 .school-safety-card li { display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:start;gap:.55rem;padding:.55rem;border-radius:.65rem;background:var(--soft);font-size:1rem;line-height:1.4;overflow-wrap:anywhere; }
 .school-safety-card li span { width:1.8rem;height:1.8rem;display:grid;place-items:center;border-radius:50%;background:var(--safe);color:#fff;font-weight:950; }
-@media (max-width:360px) { .school-heading { align-items:flex-start;flex-direction:column; }.school-off { width:100%; }.school-actions { gap:.5rem; }.school-actions>* { min-height:64px;padding:.6rem .35rem;font-size:.98rem; }.school-contact { grid-template-columns:1fr 1fr; }.school-contact strong,.school-contact span { grid-column:1/-1; }.school-contact>button:first-of-type { grid-column:1; } }
+@media (max-width:380px) { .school-weather { padding:.8rem; }.school-weather-search>div { flex-direction:column; }.school-weather-search button { width:100%; }.school-heading { align-items:flex-start;flex-direction:column; }.school-off { width:100%; }.school-actions { gap:.5rem; }.school-actions>* { min-height:64px;padding:.6rem .35rem;font-size:.98rem; }.school-contact { grid-template-columns:1fr 1fr; }.school-contact strong,.school-contact span { grid-column:1/-1; }.school-contact>button:first-of-type { grid-column:1; } }
 .contact-send { margin-top:.7rem;padding:.7rem;border-radius:.75rem;background:var(--soft); }.contact-send p { color:var(--ink);overflow-wrap:anywhere; }.contact-send-row { display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.45rem 0;border-top:1px solid var(--line); }.contact-send-row strong { flex:1 1 100%; }.contact-send-row a { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem .8rem;border-radius:.6rem;background:var(--safe);color:#fff;font-weight:800;text-decoration:none; }
 
 .near-now-card { margin:0 0 1rem;padding:1rem;border:2px solid #14785b;border-radius:1rem;background:var(--surface);color:var(--ink); }

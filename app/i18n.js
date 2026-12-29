@@ -49,6 +49,12 @@ Object.assign(PATCH_TRANSLATIONS.te, { "School Mode 🎒": "స్కూల్ �
 Object.assign(PATCH_TRANSLATIONS.ta, { "School Mode 🎒": "பள்ளி முறை 🎒", "Turn School Mode off": "பள்ளி முறையை நிறுத்து" });
 Object.assign(PATCH_TRANSLATIONS.bn, { "School Mode 🎒": "স্কুল মোড 🎒", "Turn School Mode off": "স্কুল মোড বন্ধ করুন" });
 Object.assign(PATCH_TRANSLATIONS.mr, { "School Mode 🎒": "शाळा मोड 🎒", "Turn School Mode off": "शाळा मोड बंद करा" });
+Object.assign(PATCH_TRANSLATIONS.hi, { "School Safety Mode: ON": "स्कूल सुरक्षा मोड: चालू", "School Safety Mode: OFF": "स्कूल सुरक्षा मोड: बंद" });
+Object.assign(PATCH_TRANSLATIONS.or, { "School Safety Mode: ON": "ସ୍କୁଲ୍ ସୁରକ୍ଷା ମୋଡ୍: ଚାଲୁ", "School Safety Mode: OFF": "ସ୍କୁଲ୍ ସୁରକ୍ଷା ମୋଡ୍: ବନ୍ଦ" });
+Object.assign(PATCH_TRANSLATIONS.te, { "School Safety Mode: ON": "పాఠశాల భద్రత మోడ్: ఆన్", "School Safety Mode: OFF": "పాఠశాల భద్రత మోడ్: ఆఫ్" });
+Object.assign(PATCH_TRANSLATIONS.ta, { "School Safety Mode: ON": "பள்ளி பாதுகாப்பு முறை: இயக்கு", "School Safety Mode: OFF": "பள்ளி பாதுகாப்பு முறை: நிறுத்து" });
+Object.assign(PATCH_TRANSLATIONS.bn, { "School Safety Mode: ON": "স্কুল সুরক্ষা মোড: চালু", "School Safety Mode: OFF": "স্কুল সুরক্ষা মোড: বন্ধ" });
+Object.assign(PATCH_TRANSLATIONS.mr, { "School Safety Mode: ON": "शाळा सुरक्षा मोड: सुरू", "School Safety Mode: OFF": "शाळा सुरक्षा मोड: बंद" });
 
 export const LanguageContext = createContext({ lang: "en", setLang: () => {}, tx: (text) => text });
 export const useLanguage = () => useContext(LanguageContext);
