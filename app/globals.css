@@ -222,3 +222,5 @@ header.top {
 .helpline-sources { margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface); }.helpline-sources p,.helpline-sources li { font-size:.85rem; }.helpline-sources ul { padding-left:1.2rem; }
 .offline-pack { margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.8rem;background:var(--soft); }.offline-pack h3 { color:var(--ink); }.offline-pack p { margin:.2rem 0 .5rem; }.offline-pack button { min-height:46px;padding:.6rem .9rem;border:0;border-radius:.65rem;background:var(--safe);color:#fff;font-weight:850; }
 .side-menu-panel .offline-pack { margin-top:1.2rem; }
+.menu-language-label { display:block;margin:.8rem 0 .35rem;font-weight:800;color:var(--ink); }
+.menu-language-select { box-sizing:border-box;width:100%;min-height:48px;padding:.65rem .75rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper);color:var(--ink);font:inherit;font-weight:700; }

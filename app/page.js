@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useEffect, useRef, useState } from "react";
 import { CONTACTS, GUIDES, KIT } from "./data";
 import InstallApp from "./InstallApp";
@@ -422,7 +422,7 @@ export default function Home() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = lang === "hi" ? "hi-IN" : lang === "or" ? "or-IN" : "en-IN";
+      utterance.lang = ({ en: "en-IN", hi: "hi-IN", or: "or-IN", te: "te-IN", ta: "ta-IN", bn: "bn-IN", mr: "mr-IN" })[lang] || "en-IN";
       utterance.onend = () => onDone?.();
       utterance.onerror = () => onDone?.();
       window.speechSynthesis.speak(utterance);
@@ -445,7 +445,7 @@ export default function Home() {
     try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); stream.getTracks().forEach((track) => track.stop()); } catch (error) { setVoiceStatus(error.name === "NotAllowedError" || error.name === "PermissionDeniedError" ? "Allow microphone in browser settings, then try again." : error.name === "NotFoundError" ? "No microphone was found. Connect or enable a microphone, then try again." : "Microphone could not start. Check browser settings and try again."); return; }
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
-    recognition.lang = lang === "or" ? "or-IN" : lang === "hi" ? "hi-IN" : "en-IN";
+    recognition.lang = ({ en: "en-IN", hi: "hi-IN", or: "or-IN", te: "te-IN", ta: "ta-IN", bn: "bn-IN", mr: "mr-IN" })[lang] || "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onstart = () => {
@@ -457,11 +457,11 @@ export default function Home() {
       const transcript = result?.[0]?.transcript || "";
       setVoiceTranscript(transcript);
       const command = transcript.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
-      if (/\b(radar|nearby|hazard|alerts?)\b/.test(command)) { setTab("radar"); speak("Opening Radar."); }
-      else if (/\b(guides?|guide page|earthquake|flood|fire|cyclone|tsunami|disaster)\b/.test(command)) { setTab("guides"); speak("Opening Guides."); }
-      else if (/\b(go\s?-?\s?bag|gobag|checklist|kit|supplies)\b/.test(command)) { setTab("kit"); speak("Opening Go-bag."); }
-      else if (/\b(about|about page|project|creator)\b/.test(command)) { setTab("about"); speak("Opening About."); }
-      else if (/\b(sos|emergency|call|ambulance|police)\b/.test(command)) { setTab("sos"); speak("Opening SOS emergency help. Tap an emergency number to place a call."); }
+      if (/\b(radar|nearby|hazard|alerts?)\b|रडार|రాడార్|ரேடார்|রাডার/.test(command)) { changeSection("radar"); speak(tx("Opening Radar.")); }
+      else if (/\b(guides?|guide page|earthquake|flood|fire|cyclone|tsunami|disaster)\b|मार्गदर्शिका|మార్గదర్శక|வழிகாட்டி|নির্দেশিকা/.test(command)) { changeSection("guides"); speak(tx("Opening Guides.")); }
+      else if (/\b(go\s?-?\s?bag|gobag|checklist|kit|supplies)\b|अत्यावश्यक पिशवी|అత్యవసర బ్యాగ్|அவசரப் பை|জরুরি ব্যাগ/.test(command)) { changeSection("kit"); speak(tx("Opening Go-bag.")); }
+      else if (/\b(about|about page|project|creator)\b|माहिती|గురించి|பற்றி|পরিচিতি/.test(command)) { changeSection("about"); speak(tx("Opening About.")); }
+      else if (/\b(sos|emergency|call|ambulance|police)\b|आपत्कालीन मदत|అత్యవసర సహాయం|அவசர உதவி|জরুরি সহায়তা/.test(command)) { changeSection("sos"); speak(tx("Opening SOS emergency help.")); }
       else { speak(lang === "hi" ? "मैं समझ नहीं पाया, कृपया फिर से कोशिश करें।" : lang === "or" ? "ମୁଁ ବୁଝିପାରିଲି ନାହିଁ, ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" : "I did not understand, please try again."); }
     };
     recognition.onerror = (event) => {
@@ -558,7 +558,7 @@ export default function Home() {
   useEffect(() => { if (new URLSearchParams(window.location.search).has("notification")) changeSection("radar"); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
   return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>
-    {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { changeSection(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-contacts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "आपातकालीन संपर्क" : lang === "or" ? "ଜରୁରୀ ଯୋଗାଯୋଗ" : "Emergency Contacts"}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-helplines")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "\u0906\u092a\u093e\u0924\u0915\u093e\u0932\u0940\u0928 \u0928\u0902\u092c\u0930" : lang === "or" ? "\u0b1c\u09b0\u09c1\u09b0\u09c0 \u09a8\u09ae\u09cd\u09ac\u09b0" : "Emergency Numbers"}</button><button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button></nav><OfflinePack language={lang}/></aside></div>}
+    {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><label className="menu-language-label" htmlFor="menu-language">{tx("Language settings")}</label><select id="menu-language" className="menu-language-select" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { changeSection(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-contacts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "आपातकालीन संपर्क" : lang === "or" ? "ଜରୁରୀ ଯୋଗାଯୋଗ" : "Emergency Contacts"}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-helplines")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "\u0906\u092a\u093e\u0924\u0915\u093e\u0932\u0940\u0928 \u0928\u0902\u092c\u0930" : lang === "or" ? "\u0b1c\u09b0\u09c1\u09b0\u09c0 \u09a8\u09ae\u09cd\u09ac\u09b0" : "Emergency Numbers"}</button><button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button></nav><OfflinePack language={lang}/></aside></div>}
     {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Medicine label text is summarized in English, Hindi, and Odia.</p><form onSubmit={askMedicineAI}>
   <div className="medicine-photo-actions">
     <button className="ghost" type="button" disabled={medicineLoading} onClick={() => medicineCameraInputRef.current?.click()}>Take photo</button>
