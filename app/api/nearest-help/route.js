@@ -87,18 +87,25 @@ function fromOverpass(data, lat, lon, category) {
   }).filter(Boolean);
 }
 
-async function getHospitalFallback(areaName, lat, lon, radius) {
+async function getAreaFallback(category, areaName, lat, lon, radius) {
   if (!areaName) return [];
+  const searches = { hospital: "hospital", police: "police station", fire: "fire station", shelter: "emergency shelter" };
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.search = new URLSearchParams({ q: `hospital near ${areaName.slice(0, 100)}`, format: "jsonv2", limit: "40", addressdetails: "1" });
+  url.search = new URLSearchParams({ q: `${searches[category]} near ${areaName.slice(0, 100)}`, format: "jsonv2", limit: "40", addressdetails: "1" });
   const response = await fetch(url, { headers: { "User-Agent": "SafeRoutePlus/1.0 (nearest help search)" }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`Nominatim returned ${response.status}`);
   const data = await response.json();
   return data.map((item) => {
     const latitude = Number(item.lat), longitude = Number(item.lon);
     const name = item.name || item.display_name?.split(",")[0] || "";
-    const typeText = `${item.type || ""} ${item.category || item.class || ""} ${name}`.toLowerCase();
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !/(hospital|clinic|medical college|healthcare|apollo|aiims|kims|sum)/i.test(typeText)) return null;
+    const typeText = `${item.type || ""} ${name}`.toLowerCase();
+    const patterns = {
+      hospital: /hospital|clinic|medical college|apollo|aiims|kims|ims sum/i,
+      police: /police|thana|outpost/i,
+      fire: /fire station|fire brigade|fire service/i,
+      shelter: /shelter|relief camp|cyclone shelter|flood shelter/i,
+    };
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !patterns[category].test(typeText)) return null;
     const distance = distanceKm(lat, lon, latitude, longitude);
     if (distance > radius) return null;
     const address = item.display_name || "";
@@ -139,15 +146,15 @@ export async function GET(request) {
 
     let fallbackPlaces = [];
     let fallbackError = null;
-    if (category === "hospital" && areaName) {
-      try { fallbackPlaces = await getHospitalFallback(areaName, lat, lon, radius); }
+    if (areaName) {
+      try { fallbackPlaces = await getAreaFallback(category, areaName, lat, lon, radius); }
       catch (error) { fallbackError = error?.message || "Nominatim unavailable"; }
     }
 
     const allPlaces = [...osmPlaces, ...fallbackPlaces];
     const places = mergePlaces(allPlaces).slice(0, 250);
-    console.info("[nearest-help] search", JSON.stringify({ center: { lat, lon }, radiusUsedMeters: radius, apiQuery: query, areaFallbackQuery: category === "hospital" && areaName ? `hospital near ${areaName}` : null, totalResultsReturned: overpassRawCount + fallbackPlaces.length, overpassRawCount, overpassResultsAfterNameAndCoordinateFilter: osmPlaces.length, fallbackResults: fallbackPlaces.length, resultsAfterDedupSort: places.map(({ name, distanceKm }) => ({ name, distanceKm })), overpassError, fallbackError }));
-    if (!places.length && overpassError && (category !== "hospital" || !areaName || fallbackError)) throw new Error("Map data unavailable");
+    console.info("[nearest-help] search", JSON.stringify({ center: { lat, lon }, radiusUsedMeters: radius, apiQuery: query, areaFallbackQuery: areaName ? `${category === "fire" ? "fire station" : category === "police" ? "police station" : category === "shelter" ? "emergency shelter" : "hospital"} near ${areaName}` : null, totalResultsReturned: overpassRawCount + fallbackPlaces.length, overpassRawCount, overpassResultsAfterNameAndCoordinateFilter: osmPlaces.length, fallbackResults: fallbackPlaces.length, resultsAfterDedupSort: places.map(({ name, distanceKm }) => ({ name, distanceKm })), overpassError, fallbackError }));
+    if (!places.length && overpassError && (!areaName || fallbackError)) throw new Error("Map data unavailable");
     return Response.json({ places, radius, origin: { lat, lon }, total: places.length, attribution: "OpenStreetMap contributors" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[nearest-help] request failed", error?.message || error);

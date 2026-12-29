@@ -61,7 +61,7 @@ export default function NearestHelp({ language = "en" }) {
         const params = new URLSearchParams({ type, radius: String(radii[i]) });
         if (isArea) params.set("area", location);
         else { params.set("lat", String(location.latitude)); params.set("lon", String(location.longitude)); }
-        if (type === "hospital" && areaBased && selectedArea && radii[i] === 10000) params.set("areaName", selectedArea);
+        if (areaBased && selectedArea && radii[i] === 10000) params.set("areaName", selectedArea);
         const response = await fetch(`/api/nearest-help?${params}`);
         if (!response.ok) throw new Error("lookup");
         const data = await response.json();
@@ -69,7 +69,7 @@ export default function NearestHelp({ language = "en" }) {
         const byId = new Map([...collected, ...(data.places || [])].map((place) => [place.id, place]));
         collected = [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm);
         setPlaces(collected);
-        const enoughResults = collected.length >= 10 && (type !== "hospital" || radii[i] >= 15000);
+        const enoughResults = collected.length >= 10 && (areaBased ? radii[i] >= 10000 : type !== "hospital" || radii[i] >= 15000);
         if (enoughResults || i === radii.length - 1) {
           setStatus(collected.length ? "" : text.empty);
           const center = data.origin || location;
