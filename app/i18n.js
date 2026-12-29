@@ -43,6 +43,12 @@ Object.assign(PATCH_TRANSLATIONS.te, { "Copy with my location": "నా స్�
 Object.assign(PATCH_TRANSLATIONS.ta, { "Copy with my location": "என் இடத்துடன் நகலெடு", "Copy message only": "செய்தியை மட்டும் நகலெடு", "Open my location in Maps": "வரைபடத்தில் என் இடத்தைத் திற" });
 Object.assign(PATCH_TRANSLATIONS.bn, { "Copy with my location": "আমার অবস্থানসহ কপি করুন", "Copy message only": "শুধু বার্তা কপি করুন", "Open my location in Maps": "ম্যাপে আমার অবস্থান খুলুন" });
 Object.assign(PATCH_TRANSLATIONS.mr, { "Copy with my location": "माझ्या ठिकाणासह कॉपी करा", "Copy message only": "फक्त संदेश कॉपी करा", "Open my location in Maps": "नकाशात माझे ठिकाण उघडा" });
+Object.assign(PATCH_TRANSLATIONS.hi, { "School Mode 🎒": "स्कूल मोड 🎒", "Turn School Mode off": "स्कूल मोड बंद करें" });
+Object.assign(PATCH_TRANSLATIONS.or, { "School Mode 🎒": "ସ୍କୁଲ୍ ମୋଡ୍ 🎒", "Turn School Mode off": "ସ୍କୁଲ୍ ମୋଡ୍ ବନ୍ଦ କରନ୍ତୁ" });
+Object.assign(PATCH_TRANSLATIONS.te, { "School Mode 🎒": "స్కూల్ మోడ్ 🎒", "Turn School Mode off": "స్కూల్ మోడ్ ఆపు" });
+Object.assign(PATCH_TRANSLATIONS.ta, { "School Mode 🎒": "பள்ளி முறை 🎒", "Turn School Mode off": "பள்ளி முறையை நிறுத்து" });
+Object.assign(PATCH_TRANSLATIONS.bn, { "School Mode 🎒": "স্কুল মোড 🎒", "Turn School Mode off": "স্কুল মোড বন্ধ করুন" });
+Object.assign(PATCH_TRANSLATIONS.mr, { "School Mode 🎒": "शाळा मोड 🎒", "Turn School Mode off": "शाळा मोड बंद करा" });
 
 export const LanguageContext = createContext({ lang: "en", setLang: () => {}, tx: (text) => text });
 export const useLanguage = () => useContext(LanguageContext);
