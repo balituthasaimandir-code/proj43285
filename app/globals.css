@@ -195,6 +195,14 @@ header.top {
 .contact-form>div { display:flex;gap:.5rem;flex-wrap:wrap; }.contact-form button { min-height:46px; }
 .contact-error { margin:.45rem 0;color:var(--alarm);font-weight:750; }
 .contact-sos-button { width:100%;min-height:54px;margin-top:.65rem;padding:.75rem;border:2px solid var(--alarm);border-radius:.8rem;background:var(--alarm);color:#fff;font:inherit;font-weight:900; }
+.checkin-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.75rem 0; }
+.checkin-actions button { min-width:0;min-height:60px;padding:.75rem .6rem;border:2px solid transparent;border-radius:.85rem;color:#fff;font:inherit;font-size:1.05rem;font-weight:950;line-height:1.2;overflow-wrap:anywhere; }
+.checkin-safe-button { background:#087443;border-color:#075f38!important; }
+.checkin-help-button { background:#b42318;border-color:#911c13!important; }
+.checkin-actions button:focus-visible,.checkin-send button:focus-visible { outline:3px solid var(--ink);outline-offset:3px; }
+.checkin-send>button { min-height:46px; }
+.checkin-send>small { display:block;margin-top:.35rem;color:var(--safe);font-weight:750; }
+@media (max-width:360px) { .checkin-actions button { font-size:.95rem;padding:.65rem .4rem; } }
 .contact-send { margin-top:.7rem;padding:.7rem;border-radius:.75rem;background:var(--soft); }.contact-send p { color:var(--ink);overflow-wrap:anywhere; }.contact-send-row { display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.45rem 0;border-top:1px solid var(--line); }.contact-send-row strong { flex:1 1 100%; }.contact-send-row a { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem .8rem;border-radius:.6rem;background:var(--safe);color:#fff;font-weight:800;text-decoration:none; }
 
 .near-now-card { margin:0 0 1rem;padding:1rem;border:2px solid #14785b;border-radius:1rem;background:var(--surface);color:var(--ink); }
