@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 
 const CATEGORIES = [
-  ["hospital", "🏥", { en: "Hospital", hi: "अस्पताल", or: "ଡାକ୍ତରଖାନା" }],
-  ["police", "🚓", { en: "Police", hi: "पुलिस", or: "ପୋଲିସ" }],
-  ["fire", "🚒", { en: "Fire Station", hi: "अग्निशमन केंद्र", or: "ଅଗ୍ନିଶମ କେନ୍ଦ୍ର" }],
-  ["shelter", "🏠", { en: "Shelter", hi: "आश्रय", or: "ଆଶ୍ରୟସ୍ଥଳ" }],
+  ["hospital", "🏥", { en: "Hospital", hi: "अस्पताल", or: "ଡାକ୍ତରଖାନା", te: "ఆసుపత్రి", ta: "மருத்துவமனை", bn: "হাসপাতাল", mr: "रुग्णालय" }],
+  ["police", "🚓", { en: "Police", hi: "पुलिस", or: "ପୋଲିସ", te: "పోలీసు", ta: "காவல்துறை", bn: "পুলিশ", mr: "पोलीस" }],
+  ["fire", "🚒", { en: "Fire Station", hi: "अग्निशमन केंद्र", or: "ଅଗ୍ନିଶମ କେନ୍ଦ୍ର", te: "అగ్నిమాపక కేంద్రం", ta: "தீயணைப்பு நிலையம்", bn: "দমকল কেন্দ্র", mr: "अग्निशमन केंद्र" }],
+  ["shelter", "🏠", { en: "Shelter", hi: "आश्रय", or: "ଆଶ୍ରୟସ୍ଥଳ", te: "ఆశ్రయం", ta: "தங்குமிடம்", bn: "আশ্রয়", mr: "निवारा" }],
 ];
 const COPY = {
   en: { title: "Nearest Help Near You", warning: "Nearest place may be closed or data may be old. Please call first if possible.", area: "Enter area or city name", placeholder: "Bhubaneswar, Cuttack, Puri...", search: "Search", use: "Use My Location", selected: "Showing help near:", change: "Change", notFound: "Area not found. Check spelling and try again.", denied: "Location permission was denied. Allow location in browser settings, then try again.", wider: "Searching wider area...", empty: "No place found nearby. Try another area.", offline: "Internet needed for nearest help. Emergency numbers still work offline: 112.", call: "Call", directions: "Directions", km: "km away", mins: "about min" },
@@ -28,6 +28,7 @@ export default function NearestHelp({ language = "en" }) {
   const [status, setStatus] = useState("");
   const [area, setArea] = useState("");
   const [selectedArea, setSelectedArea] = useState("");
+  const [areaBased, setAreaBased] = useState(false);
   const [origin, setOrigin] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -35,11 +36,12 @@ export default function NearestHelp({ language = "en" }) {
       const saved = JSON.parse(localStorage.getItem("saferoute-help-last") || "null");
       if (saved?.origin) {
         setOrigin(saved.origin); setSelectedArea(saved.selectedArea || ""); setCategory(saved.category || "");
+        setAreaBased(!!saved.areaBased);
         if (saved.places) setPlaces(saved.places);
         if (!navigator.onLine && saved.places) setStatus(`${offlineStamp} ${new Date(saved.savedAt).toLocaleString()}`);
       }
       const location = JSON.parse(localStorage.getItem("saferoute-help-location") || "null");
-      if (location?.origin) { setOrigin(location.origin); setSelectedArea(location.selectedArea || ""); }
+      if (location?.origin) { setOrigin(location.origin); setSelectedArea(location.selectedArea || ""); setAreaBased(!!location.areaBased); }
     } catch {}
   }, []);
   async function search(type, location, isArea = false) {
@@ -51,30 +53,37 @@ export default function NearestHelp({ language = "en" }) {
       setStatus("Internet needed for new search. Call 112 in emergency."); return;
     }
     setCategory(type); setPlaces([]); setBusy(true); setStatus("");
-    const radii = [5000, 10000, 25000, 50000];
+    const radii = [5000, 10000, 15000, 25000];
+    let collected = [];
     try {
       for (let i = 0; i < radii.length; i += 1) {
         if (i > 0) setStatus(text.wider);
         const params = new URLSearchParams({ type, radius: String(radii[i]) });
         if (isArea) params.set("area", location);
         else { params.set("lat", String(location.latitude)); params.set("lon", String(location.longitude)); }
+        if (type === "hospital" && areaBased && selectedArea && radii[i] === 10000) params.set("areaName", selectedArea);
         const response = await fetch(`/api/nearest-help?${params}`);
         if (!response.ok) throw new Error("lookup");
         const data = await response.json();
         if (data.origin) setOrigin(data.origin);
-        if (data.places?.length) {
-          setPlaces(data.places); setStatus("");
+        const byId = new Map([...collected, ...(data.places || [])].map((place) => [place.id, place]));
+        collected = [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm);
+        setPlaces(collected);
+        const enoughResults = collected.length >= 10 && (type !== "hospital" || radii[i] >= 15000);
+        if (enoughResults || i === radii.length - 1) {
+          setStatus(collected.length ? "" : text.empty);
           const center = data.origin || location;
           try {
             const savedAt = new Date().toISOString();
-            localStorage.setItem(`saferoute-help-${type}-${Number(center.latitude ?? center.lat).toFixed(3)}-${Number(center.longitude ?? center.lon).toFixed(3)}`, JSON.stringify({ places: data.places, savedAt }));
-            localStorage.setItem("saferoute-help-last", JSON.stringify({ places: data.places, savedAt, origin, category: type, selectedArea }));
+            localStorage.setItem(`saferoute-help-${type}-${Number(center.latitude ?? center.lat).toFixed(3)}-${Number(center.longitude ?? center.lon).toFixed(3)}`, JSON.stringify({ places: collected, savedAt }));
+            localStorage.setItem("saferoute-help-last", JSON.stringify({ places: collected, savedAt, origin: center, category: type, selectedArea, areaBased }));
           } catch {}
           return;
         }
       }
-      setStatus(text.empty);
-    } catch { setStatus(navigator.onLine ? text.empty : text.offline); }
+      setPlaces(collected);
+      setStatus(collected.length ? "" : text.empty);
+    } catch { setPlaces(collected); setStatus(collected.length ? "" : (navigator.onLine ? text.empty : text.offline)); }
     finally { setBusy(false); }
   }
   async function chooseArea(event) {
@@ -88,8 +97,8 @@ export default function NearestHelp({ language = "en" }) {
       const data = await response.json();
       if (!response.ok || !data.origin) { setSelectedArea(""); setOrigin(null); setStatus(text.notFound); return; }
       setOrigin({ latitude: data.origin.lat, longitude: data.origin.lon });
-      setSelectedArea(area.trim()); setCategory(""); setStatus("");
-      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: data.origin.lat, longitude: data.origin.lon }, selectedArea: area.trim() })); } catch {}
+      setSelectedArea(area.trim()); setAreaBased(true); setCategory(""); setStatus("");
+      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: data.origin.lat, longitude: data.origin.lon }, selectedArea: area.trim(), areaBased: true })); } catch {}
     } catch { setStatus(navigator.onLine ? text.notFound : text.offline); }
     finally { setBusy(false); }
   }
@@ -99,9 +108,9 @@ export default function NearestHelp({ language = "en" }) {
     setBusy(true); setStatus("");
     navigator.geolocation.getCurrentPosition((position) => {
       setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-      setSelectedArea(language === "hi" ? "आपकी वर्तमान लोकेशन" : language === "or" ? "ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ଅବସ୍ଥାନ" : "Your current location");
+      setSelectedArea(language === "hi" ? "आपकी वर्तमान लोकेशन" : language === "or" ? "ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ଅବସ୍ଥାନ" : "Your current location"); setAreaBased(false);
       setCategory(""); setPlaces([]); setBusy(false);
-      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: position.coords.latitude, longitude: position.coords.longitude }, selectedArea: "" })); } catch {}
+      try { localStorage.setItem("saferoute-help-location", JSON.stringify({ origin: { latitude: position.coords.latitude, longitude: position.coords.longitude }, selectedArea: "", areaBased: false })); } catch {}
     }, () => { setBusy(false); setStatus(text.denied); }, { enableHighAccuracy: true, timeout: 12000 });
   }
   function directions(place) {
