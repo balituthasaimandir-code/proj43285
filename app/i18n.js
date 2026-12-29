@@ -55,6 +55,12 @@ Object.assign(PATCH_TRANSLATIONS.te, { "School Safety Mode: ON": "పాఠశ�
 Object.assign(PATCH_TRANSLATIONS.ta, { "School Safety Mode: ON": "பள்ளி பாதுகாப்பு முறை: இயக்கு", "School Safety Mode: OFF": "பள்ளி பாதுகாப்பு முறை: நிறுத்து" });
 Object.assign(PATCH_TRANSLATIONS.bn, { "School Safety Mode: ON": "স্কুল সুরক্ষা মোড: চালু", "School Safety Mode: OFF": "স্কুল সুরক্ষা মোড: বন্ধ" });
 Object.assign(PATCH_TRANSLATIONS.mr, { "School Safety Mode: ON": "शाळा सुरक्षा मोड: सुरू", "School Safety Mode: OFF": "शाळा सुरक्षा मोड: बंद" });
+Object.assign(PATCH_TRANSLATIONS.hi, { "Kids App: ON": "बच्चों का ऐप: चालू", "Kids App: OFF": "बच्चों का ऐप: बंद", "Kids App 🎒": "बच्चों का ऐप 🎒" });
+Object.assign(PATCH_TRANSLATIONS.or, { "Kids App: ON": "ପିଲାଙ୍କ ଆପ୍: ଚାଲୁ", "Kids App: OFF": "ପିଲାଙ୍କ ଆପ୍: ବନ୍ଦ", "Kids App 🎒": "ପିଲାଙ୍କ ଆପ୍ 🎒" });
+Object.assign(PATCH_TRANSLATIONS.te, { "Kids App: ON": "పిల్లల యాప్: ఆన్", "Kids App: OFF": "పిల్లల యాప్: ఆఫ్", "Kids App 🎒": "పిల్లల యాప్ 🎒" });
+Object.assign(PATCH_TRANSLATIONS.ta, { "Kids App: ON": "குழந்தைகள் ஆப்: இயக்கு", "Kids App: OFF": "குழந்தைகள் ஆப்: நிறுத்து", "Kids App 🎒": "குழந்தைகள் ஆப் 🎒" });
+Object.assign(PATCH_TRANSLATIONS.bn, { "Kids App: ON": "শিশুদের অ্যাপ: চালু", "Kids App: OFF": "শিশুদের অ্যাপ: বন্ধ", "Kids App 🎒": "শিশুদের অ্যাপ 🎒" });
+Object.assign(PATCH_TRANSLATIONS.mr, { "Kids App: ON": "मुलांसाठी अॅप: सुरू", "Kids App: OFF": "मुलांसाठी अॅप: बंद", "Kids App 🎒": "मुलांसाठी अॅप 🎒" });
 
 export const LanguageContext = createContext({ lang: "en", setLang: () => {}, tx: (text) => text });
 export const useLanguage = () => useContext(LanguageContext);

@@ -204,6 +204,14 @@ header.top {
 .checkin-send>small { display:block;margin-top:.35rem;color:var(--safe);font-weight:750; }
 @media (max-width:360px) { .checkin-actions button { font-size:.95rem;padding:.65rem .4rem; } }
 .school-screen { max-width:52rem;margin:0 auto; }
+.kids-language-settings { margin:.8rem 0;padding:.8rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface);color:var(--ink); }
+.kids-language-toggle { width:100%;min-height:60px;display:grid;grid-template-columns:2.4rem minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.65rem .75rem;border:2px solid var(--safe);border-radius:.8rem;background:var(--paper);color:var(--ink);text-align:left;font:inherit;font-size:1.05rem;font-weight:900; }
+.kids-language-toggle>span:first-child { font-size:1.8rem;line-height:1; }
+.kids-current-language { max-width:9rem;color:var(--muted);font-size:.9rem;text-align:right;overflow-wrap:anywhere; }
+.kids-language-options { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin-top:.65rem; }
+.kids-language-options button { min-width:0;min-height:50px;padding:.55rem .7rem;border:2px solid var(--line);border-radius:.7rem;background:var(--paper);color:var(--ink);font:inherit;font-size:clamp(.92rem,3.8vw,1.05rem);font-weight:850;text-align:center;overflow-wrap:anywhere; }
+.kids-language-options button.is-selected { border-color:var(--safe);background:var(--safe);color:#fff; }
+.kids-language-toggle:focus-visible,.kids-language-options button:focus-visible { outline:3px solid var(--ink);outline-offset:2px; }
 .school-off { min-height:56px;padding:.75rem 1rem;font-size:1rem; }
 .school-weather { margin:1rem 0;padding:1rem;border:2px solid var(--line);border-radius:1rem;background:var(--surface);color:var(--ink); }
 .school-weather h2 { margin:0 0 .8rem;font-size:1.35rem; }
@@ -261,7 +269,7 @@ header.top {
 .school-safety-card ol { display:grid;gap:.55rem;list-style:none;margin:0;padding:0 .8rem .8rem; }
 .school-safety-card li { display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:start;gap:.55rem;padding:.55rem;border-radius:.65rem;background:var(--soft);font-size:1rem;line-height:1.4;overflow-wrap:anywhere; }
 .school-safety-card li span { width:1.8rem;height:1.8rem;display:grid;place-items:center;border-radius:50%;background:var(--safe);color:#fff;font-weight:950; }
-@media (max-width:380px) { .school-weather { padding:.8rem; }.school-weather-search>div { flex-direction:column; }.school-weather-search button { width:100%; }.school-heading { align-items:flex-start;flex-direction:column; }.school-off { width:100%; }.school-actions { gap:.5rem; }.school-actions>* { min-height:64px;padding:.6rem .35rem;font-size:.98rem; }.school-contact { grid-template-columns:1fr 1fr; }.school-contact strong,.school-contact span { grid-column:1/-1; }.school-contact>button:first-of-type { grid-column:1; } }
+@media (max-width:380px) { .kids-language-settings { padding:.65rem; }.kids-language-toggle { grid-template-columns:2.1rem minmax(0,1fr);gap:.45rem;font-size:1rem; }.kids-current-language { grid-column:2;text-align:left; }.kids-language-options { gap:.4rem; }.kids-language-options button { padding:.5rem .45rem; }.school-weather { padding:.8rem; }.school-weather-search>div { flex-direction:column; }.school-weather-search button { width:100%; }.school-heading { align-items:flex-start;flex-direction:column; }.school-off { width:100%; }.school-actions { gap:.5rem; }.school-actions>* { min-height:64px;padding:.6rem .35rem;font-size:.98rem; }.school-contact { grid-template-columns:1fr 1fr; }.school-contact strong,.school-contact span { grid-column:1/-1; }.school-contact>button:first-of-type { grid-column:1; } }
 .contact-send { margin-top:.7rem;padding:.7rem;border-radius:.75rem;background:var(--soft); }.contact-send p { color:var(--ink);overflow-wrap:anywhere; }.contact-send-row { display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.45rem 0;border-top:1px solid var(--line); }.contact-send-row strong { flex:1 1 100%; }.contact-send-row a { display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem .8rem;border-radius:.6rem;background:var(--safe);color:#fff;font-weight:800;text-decoration:none; }
 
 .near-now-card { margin:0 0 1rem;padding:1rem;border:2px solid #14785b;border-radius:1rem;background:var(--surface);color:var(--ink); }

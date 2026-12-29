@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SchoolWeather from "./SchoolWeather";
+import { LANGUAGES } from "./i18n";
 
 const STORAGE_KEY = "saferoute-school-contacts";
 const COPY = {
@@ -14,12 +15,24 @@ const COPY = {
   mr: { title: "शाळा सुरक्षा मोड", subtitle: "शाळेत त्वरित मदत", off: "शाळा मोड बंद करा", privacy: "पालक आणि शिक्षकांचे क्रमांक फक्त या फोनवर जतन होतात.", parent: "पालक", teacher: "शिक्षक", add: "जोडा", edit: "बदला", remove: "काढा", save: "जतन करा", cancel: "रद्द करा", name: "नाव", number: "मोबाइल क्रमांक", invalid: "10 अंकी भारतीय मोबाइल क्रमांक द्या. +91 चालेल.", needHelp: "मला मदत हवी आहे 🆘", safe: "मी सुरक्षित आहे ✅", lost: "मी हरवले आहे 📍", call112: "112 वर कॉल करा", callParent: "पालकांना कॉल 📞", callTeacher: "शिक्षकांना कॉल 📞", noContacts: "आधी पालक किंवा शिक्षकांचा क्रमांक जोडा.", noParent: "आधी पालकांचा क्रमांक जोडा.", time: "वेळ:", where: "ठिकाण:", noLocation: "ठिकाण उपलब्ध नाही.", helpText: "मला शाळेत मदत हवी आहे.", safeText: "मी शाळेत सुरक्षित आहे.", lostText: "मी हरवले आहे. मला शोधायला मदत करा.", copy: "संदेश कॉपी करा", copied: "संदेश कॉपी झाला.", copyFailed: "कॉपी करता आली नाही. खालील संदेश निवडा.", send: "संपर्क निवडून WhatsApp किंवा SMS पाठवा.", whatsapp: "WhatsApp", sms: "SMS", cards: "शाळा सुरक्षा कार्ड", fire: { title: "शाळेत आग 🔥", steps: ["शिक्षकांना सांगा. सुरक्षित असल्यास अलार्म वाजवा.", "बाहेर पडण्याच्या मार्गाने चाला. धूर असल्यास खाली वाका.", "लिफ्ट वापरू नका. लपून बसू नका.", "वर्गाच्या ठरलेल्या भेटीच्या ठिकाणी जा आणि शिक्षकांसोबत राहा."] }, quake: { title: "भूकंप 🌍", steps: ["हात आणि गुडघ्यांवर खाली बसा.", "मजबूत टेबलाखाली जा आणि डोके झाका.", "टेबल धरून ठेवा. हादरे थांबेपर्यंत तिथेच रहा.", "सुरक्षित झाल्यावर शिक्षकांसोबत जा. हादऱ्यांत बाहेर धावू नका."] }, stranger: { title: "अनोळखी व्यक्तीपासून सावध 🚫", steps: ["शिक्षक किंवा विश्वासू मोठ्या व्यक्तीजवळ रहा.", "अनोळखी व्यक्तीसोबत जाऊ नका; गाडी किंवा भेटवस्तू घेऊ नका.", "असुरक्षित वाटल्यास नाही म्हणा आणि विश्वासू मोठ्या व्यक्तीकडे जा.", "पालक, शिक्षक किंवा शाळेच्या सुरक्षा कर्मचाऱ्यांना लगेच सांगा."] }, road: { title: "रस्ता ओलांडणे 🚦", steps: ["मोठ्या व्यक्तीसोबत ठरलेल्या पादचारी मार्गाने जा.", "कडेला थांबा. दोन्ही बाजू पाहा आणि ऐका.", "रस्ता मोकळा असेल तेव्हा चालत ओलांडा; धावू नका.", "फोन बाजूला ठेवा आणि मोठ्या व्यक्तीचे ऐका."] }, crowd: { title: "गर्दीत हरवल्यास 👨‍👩‍👧", steps: ["सुरक्षित जागी रहा. तिथून दूर जाऊ नका.", "गणवेशातील सुरक्षा कर्मचारी, पोलीस किंवा कार्यक्रम कर्मचारी शोधा.", "तुमचे आणि पालकांचे नाव सांगा. पालकांना फोन करायला सांगा.", "अनोळखी व्यक्तीसोबत जाऊ नका. कर्मचाऱ्यांसोबत थांबा."] }, bullying: { title: "छळ — शिक्षकांना सांगा 🗣️", steps: ["शक्य असल्यास विश्वासू मोठ्या व्यक्तीकडे जा.", "सुरक्षित वाटल्यासच “थांबा” म्हणा.", "काय आणि कुठे घडले ते शिक्षक किंवा पालकांना सांगा.", "मदत मिळेपर्यंत विश्वासू मोठ्या व्यक्तीला सांगत रहा. तातडीच्या धोक्यात 112 वर कॉल करा."] } },
 };
 
+const KIDS_APP_LABELS = {
+  en: { heading: "Kids App: ON", languageSettings: "Language Settings", off: "Turn Off Kids App" },
+  hi: { heading: "बच्चों का ऐप: चालू", languageSettings: "भाषा सेटिंग", off: "बच्चों का ऐप बंद करें" },
+  or: { heading: "ପିଲାଙ୍କ ଆପ୍: ଚାଲୁ", languageSettings: "ଭାଷା ସେଟିଂ", off: "ପିଲାଙ୍କ ଆପ୍ ବନ୍ଦ କରନ୍ତୁ" },
+  te: { heading: "పిల్లల యాప్: ఆన్", languageSettings: "భాష సెట్టింగ్‌లు", off: "పిల్లల యాప్‌ను ఆఫ్ చేయి" },
+  ta: { heading: "குழந்தைகள் ஆப்: இயக்கு", languageSettings: "மொழி அமைப்புகள்", off: "குழந்தைகள் ஆப்பை நிறுத்து" },
+  bn: { heading: "শিশুদের অ্যাপ: চালু", languageSettings: "ভাষা সেটিংস", off: "শিশুদের অ্যাপ বন্ধ করুন" },
+  mr: { heading: "मुलांसाठी अॅप: सुरू", languageSettings: "भाषा सेटिंग्ज", off: "मुलांसाठी अॅप बंद करा" },
+};
+
 function digits(value) { return value.replace(/\D/g, ""); }
 function validNumber(value) { const d = digits(value); return /^[6-9]\d{9}$/.test(d) || /^91[6-9]\d{9}$/.test(d); }
 function international(value) { const d = digits(value); return d.length === 10 ? `91${d}` : d; }
 
-export default function SchoolMode({ language = "en", onExit }) {
+export default function SchoolMode({ language = "en", onExit, onLanguageChange }) {
   const t = COPY[language] || COPY.en;
+  const kidsLabels = KIDS_APP_LABELS[language] || KIDS_APP_LABELS.en;
+  const [languageOpen, setLanguageOpen] = useState(true);
   const [contacts, setContacts] = useState([]);
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
@@ -61,7 +74,11 @@ export default function SchoolMode({ language = "en", onExit }) {
   const teacher = contacts.find((c) => c.role === "teacher");
   const cards = ["fire", "quake", "stranger", "road", "crowd", "bullying"];
   return <section className="school-screen">
-    <header className="school-heading"><div><span className="eyebrow">🎒 SAFEROUTEPLUS</span><h1>{t.title}</h1><p>{t.subtitle}</p></div><button type="button" className="school-off" onClick={onExit}>{t.off}</button></header>
+    <header className="school-heading"><div><span className="eyebrow">🎒 SAFEROUTEPLUS</span><h1>{kidsLabels.heading}</h1><p>{t.subtitle}</p></div><button type="button" className="school-off" onClick={onExit}>{kidsLabels.off}</button></header>
+    <section className="kids-language-settings" aria-label={kidsLabels.languageSettings}>
+      <button type="button" className="kids-language-toggle" aria-expanded={languageOpen} aria-controls="kids-language-options" onClick={() => setLanguageOpen((open) => !open)}><span aria-hidden="true">🌐</span><strong>{kidsLabels.languageSettings}</strong><span className="kids-current-language">{LANGUAGES.find((item) => item.code === language)?.name || LANGUAGES[0].name}</span></button>
+      {languageOpen && <div className="kids-language-options" id="kids-language-options" role="group" aria-label={kidsLabels.languageSettings}>{LANGUAGES.map((item) => <button type="button" key={item.code} aria-pressed={language === item.code} className={language === item.code ? "is-selected" : ""} onClick={() => onLanguageChange?.(item.code)}>{item.name}</button>)}</div>}
+    </section>
     <p className="school-privacy">🔒 {t.privacy}</p>
     <SchoolWeather language={language}/>
     <div className="school-actions">
