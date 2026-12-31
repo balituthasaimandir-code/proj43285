@@ -1,6 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import SNAPSHOT from "./osdmaShelters.json";
+import { distanceKm } from "./lib/geo.js";
+import { OSDMA_URL } from "./lib/osdma.js";
+import CMRF from "./cmrfShelters.json";
 
 const DISTRICTS = [
   "Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", "Deogarh", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghpur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamal", "Kendrapara", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbhanj", "Nabarangpur", "Nayagarh", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Subarnapur", "Sundargarh",
@@ -76,41 +80,108 @@ const COPY = {
   mr: { title: "ओडिशा निवारा यादी", district: "जिल्हा", choose: "जिल्हा निवडा", search: "भाग किंवा निवारा शोधा", placeholder: "शहर, भाग किंवा निवाऱ्याचे नाव लिहा", warning: "सरकारने जाहीर केल्यावरच निवारे उघडतात. खात्रीसाठी 1070 / 112 वर कॉल करा.", upcoming: "{district} जिल्ह्याची अधिकृत निवारा यादी लवकरच उपलब्ध होईल. 1070 वर कॉल करा.", none: "या जिल्ह्यात या शोधाशी जुळणारी अधिकृत नोंद नाही.", source: "अधिकृत स्रोत", checked: "तपासणीची तारीख", directions: "मार्ग दाखवा", address: "भाग / पत्ता", dataNote: "ही ठिकाणे जुन्या अधिकृत जिल्हा कागदपत्रांत नमूद आहेत. निवारा आत्ता उघडा आहे याची ही यादी खात्री देत नाही.", results: "अधिकृत नोंदी", noDistrict: "अधिकृत नोंदी पाहण्यासाठी जिल्हा निवडा." },
 };
 
+// Statewide list from the Chief Minister's Relief Fund, merged with the district documents above.
+const CMRF_SOURCE = "Chief Minister's Relief Fund, Odisha: flood and cyclone shelter list";
+const CMRF_URL = "https://cmrfodisha.gov.in/?q=node%2F5";
+const OSDMA_SOURCE = "Odisha State Disaster Management Authority (OSDMA): shelter locations";
+const CACHE_KEY = "saferoute-shelters";
+const PAGE_SIZE = 30;
+const key = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// OSDMA records (with coordinates) come first; older lists only add places OSDMA does not have.
+function mergeShelters(official) {
+  return DISTRICTS.flatMap((district) => {
+    const listed = official.filter((item) => item.district === district);
+    const seen = new Set(listed.flatMap((item) => [item.name, ...item.address.split(",")]).map(key));
+    const local = SHELTERS_BY_STATE.Odisha[district];
+    return [
+      ...listed.map((item) => ({ ...item, source: OSDMA_SOURCE, url: OSDMA_URL })),
+      ...[
+        ...(local?.records || []).map((item) => ({ ...item, district, source: local.source, url: local.url })),
+        ...(CMRF[district] || []).map((item) => ({ ...item, district, source: CMRF_SOURCE, url: CMRF_URL })),
+      ].filter((item) => !seen.has(key(item.area)) && !seen.has(key(item.name))),
+    ];
+  });
+}
+
+const EXTRA_COPY = {
+  en: { near: "Shelters near me", locating: "Finding your location…", denied: "Location is not available. Choose a district instead.", nearest: "Nearest shelters to you (straight-line distance)", km: "km away", more: "Show more", type: "Type", updated: "List updated", note: "Locations from official government lists. A listing does not confirm that a shelter is open now." },
+  hi: { near: "मेरे पास के आश्रय", locating: "आपकी लोकेशन खोज रहे हैं…", denied: "लोकेशन उपलब्ध नहीं है। जिला चुनें।", nearest: "आपके सबसे नज़दीकी आश्रय (सीधी दूरी)", km: "किमी दूर", more: "और दिखाएँ", type: "प्रकार", updated: "सूची अपडेट", note: "ये स्थान सरकारी सूचियों से हैं। सूची में होने का मतलब यह नहीं कि आश्रय अभी खुला है।" },
+  or: { near: "ମୋ ନିକଟର ଆଶ୍ରୟ", locating: "ଆପଣଙ୍କ ଅବସ୍ଥାନ ଖୋଜୁଛି…", denied: "ଅବସ୍ଥାନ ମିଳୁନାହିଁ। ଜିଲ୍ଲା ବାଛନ୍ତୁ।", nearest: "ଆପଣଙ୍କ ନିକଟତମ ଆଶ୍ରୟ (ସିଧା ଦୂରତା)", km: "କିମି ଦୂର", more: "ଅଧିକ ଦେଖାନ୍ତୁ", type: "ପ୍ରକାର", updated: "ତାଲିକା ଅପଡେଟ୍", note: "ଏହି ସ୍ଥାନଗୁଡ଼ିକ ସରକାରୀ ତାଲିକାରୁ। ତାଲିକାରେ ଥିଲେ ଆଶ୍ରୟ ଏବେ ଖୋଲା ବୋଲି ନିଶ୍ଚିତ ହୁଏନାହିଁ।" },
+  te: { near: "నా దగ్గరి ఆశ్రయాలు", locating: "మీ స్థానాన్ని వెతుకుతున్నాం…", denied: "స్థానం అందుబాటులో లేదు. జిల్లాను ఎంచుకోండి.", nearest: "మీకు అతి దగ్గరి ఆశ్రయాలు (సరళరేఖ దూరం)", km: "కి.మీ దూరం", more: "మరిన్ని చూపు", type: "రకం", updated: "జాబితా నవీకరణ", note: "ఈ ప్రదేశాలు ప్రభుత్వ జాబితాల నుండి. జాబితాలో ఉంటే ఆశ్రయం ఇప్పుడు తెరిచి ఉందని కాదు." },
+  ta: { near: "அருகிலுள்ள தங்குமிடங்கள்", locating: "உங்கள் இருப்பிடத்தைத் தேடுகிறது…", denied: "இருப்பிடம் கிடைக்கவில்லை. மாவட்டத்தைத் தேர்ந்தெடுக்கவும்.", nearest: "உங்களுக்கு மிக அருகிலுள்ளவை (நேர்கோட்டுத் தூரம்)", km: "கி.மீ தொலைவு", more: "மேலும் காட்டு", type: "வகை", updated: "பட்டியல் புதுப்பிப்பு", note: "இவை அரசுப் பட்டியல்களில் உள்ள இடங்கள். தங்குமிடம் இப்போது திறந்திருப்பதை இது உறுதி செய்யாது." },
+  bn: { near: "আমার কাছের আশ্রয়", locating: "আপনার অবস্থান খোঁজা হচ্ছে…", denied: "অবস্থান পাওয়া যায়নি। জেলা বেছে নিন।", nearest: "আপনার সবচেয়ে কাছের আশ্রয় (সরলরেখায় দূরত্ব)", km: "কিমি দূরে", more: "আরও দেখুন", type: "ধরন", updated: "তালিকা হালনাগাদ", note: "স্থানগুলি সরকারি তালিকা থেকে নেওয়া। তালিকায় থাকলেই আশ্রয় এখন খোলা, তা নয়।" },
+  mr: { near: "माझ्या जवळचे निवारे", locating: "तुमचे ठिकाण शोधत आहे…", denied: "ठिकाण उपलब्ध नाही. जिल्हा निवडा.", nearest: "तुमच्या सर्वात जवळचे निवारे (सरळ अंतर)", km: "किमी दूर", more: "आणखी दाखवा", type: "प्रकार", updated: "यादी अद्यतन", note: "ही ठिकाणे सरकारी याद्यांतील आहेत. यादीत असणे म्हणजे निवारा आत्ता उघडा आहे असे नाही." },
+};
+
 export default function ShelterList({ language = "en" }) {
   const copy = COPY[language] || COPY.en;
   const [district, setDistrict] = useState("");
   const [query, setQuery] = useState("");
-  const districtData = district ? SHELTERS_BY_STATE.Odisha[district] : null;
+  const [data, setData] = useState(SNAPSHOT);
+  const [origin, setOrigin] = useState(null);
+  const [locationState, setLocationState] = useState("idle");
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const extra = EXTRA_COPY[language] || EXTRA_COPY.en;
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (saved?.shelters?.length && saved.updatedAt > SNAPSHOT.updatedAt) setData(saved);
+    } catch {}
+    fetch("/api/shelters").then((response) => response.ok ? response.json() : null).then((result) => {
+      if (!active || !result?.live || !result.shelters?.length) return;
+      setData(result);
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(result)); } catch {}
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const all = useMemo(() => mergeShelters(data.shelters), [data]);
+  const inDistrict = useMemo(() => district ? all.filter((item) => item.district === district) : all, [all, district]);
   const records = useMemo(() => {
-    const all = districtData ? districtData.records.map((item) => ({ ...item, district })) : Object.entries(SHELTERS_BY_STATE.Odisha).flatMap(([name, data]) => data.records.map((item) => ({ ...item, district: name })));
     const needle = query.trim().toLocaleLowerCase();
-    return needle ? all.filter((item) => `${item.name} ${item.area} ${item.address} ${item.district}`.toLocaleLowerCase().includes(needle)) : all;
-  }, [district, districtData, query]);
+    const matches = needle ? inDistrict.filter((item) => `${item.name} ${item.address} ${item.district}`.toLocaleLowerCase().includes(needle)) : inDistrict;
+    if (!origin) return matches;
+    return matches.filter((item) => item.lat != null).map((item) => ({ ...item, distance: distanceKm(origin.lat, origin.lon, item.lat, item.lon) })).sort((a, b) => a.distance - b.distance);
+  }, [inDistrict, query, origin]);
+  useEffect(() => setShown(PAGE_SIZE), [district, query, origin]);
+
+  function findNearMe() {
+    if (!navigator.geolocation) { setLocationState("denied"); return; }
+    setLocationState("locating");
+    navigator.geolocation.getCurrentPosition(({ coords }) => { setDistrict(""); setQuery(""); setOrigin({ lat: coords.latitude, lon: coords.longitude }); setLocationState("idle"); }, () => setLocationState("denied"), { enableHighAccuracy: true, timeout: 12000 });
+  }
 
   return <section className="panel shelter-list" id="odisha-shelter-list">
     <h2>{copy.title}</h2>
     <p className="shelter-warning">{copy.warning}</p>
-    <p className="shelter-data-note">{copy.dataNote}</p>
+    <p className="shelter-data-note">{extra.note}</p>
+    <button type="button" className="shelter-near" onClick={findNearMe} disabled={locationState === "locating"}>📍 {locationState === "locating" ? extra.locating : extra.near}</button>
+    {locationState === "denied" && <p className="shelter-empty" role="status">{extra.denied}</p>}
     <label className="shelter-label" htmlFor="shelter-district">{copy.district}</label>
-    <select id="shelter-district" className="shelter-input" value={district} onChange={(event) => setDistrict(event.target.value)}>
+    <select id="shelter-district" className="shelter-input" value={district} onChange={(event) => { setOrigin(null); setDistrict(event.target.value); }}>
       <option value="">{copy.choose}</option>
       {DISTRICTS.map((name) => <option key={name} value={name}>{name}</option>)}
     </select>
     <label className="shelter-label" htmlFor="shelter-search">{copy.search}</label>
     <input id="shelter-search" className="shelter-input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.placeholder}/>
-    {!district ? <p className="shelter-empty">{copy.noDistrict}</p> : !districtData ? <p className="shelter-empty">{copy.upcoming.replace("{district}", district)}</p> : records.length === 0 ? <p className="shelter-empty">{copy.none}</p> : <>
-      <p className="shelter-count">{records.length} {copy.results}</p>
-      <div className="shelter-cards">{records.map((item) => {
-        const source = SHELTERS_BY_STATE.Odisha[item.district];
-        const destination = encodeURIComponent(`${item.name}, ${item.address}, Odisha`);
-        return <article className="shelter-card" key={`${item.district}-${item.name}`}>
+    {!district && !query.trim() && !origin ? <p className="shelter-empty">{copy.noDistrict}</p> : district && inDistrict.length === 0 ? <p className="shelter-empty">{copy.upcoming.replace("{district}", district)}</p> : records.length === 0 ? <p className="shelter-empty">{copy.none}</p> : <>
+      <p className="shelter-count">{origin ? extra.nearest : `${records.length} ${copy.results}`} · {extra.updated}: {new Date(data.updatedAt).toLocaleDateString()}</p>
+      <div className="shelter-cards">{records.slice(0, shown).map((item) => {
+        const destination = encodeURIComponent(item.lat != null ? `${item.lat},${item.lon}` : `${item.name}, ${item.address}, Odisha`);
+        return <article className="shelter-card" key={`${item.district}-${item.name}-${item.address}`}>
           <h3>🏠 {item.name}</h3>
+          {item.distance != null && <p><strong>{item.distance.toFixed(1)} {extra.km}</strong></p>}
           <p><strong>{copy.district}:</strong> {item.district}</p>
+          {item.type && <p><strong>{extra.type}:</strong> {item.type}</p>}
           <p><strong>{copy.address}:</strong> {item.address}</p>
           <a className="shelter-directions" href={`https://www.google.com/maps/dir/?api=1&destination=${destination}`} target="_blank" rel="noreferrer">{copy.directions}</a>
-          <p className="shelter-source"><strong>{copy.source}:</strong> <a href={source.url} target="_blank" rel="noreferrer">{source.source}</a> · {copy.checked}: 29 Dec 2026</p>
+          <p className="shelter-source"><strong>{copy.source}:</strong> <a href={item.url} target="_blank" rel="noreferrer">{item.source}</a></p>
         </article>;
       })}</div>
+      {records.length > shown && <button type="button" className="ghost" onClick={() => setShown(shown + PAGE_SIZE)}>{extra.more} ({records.length - shown})</button>}
     </>}
   </section>;
 }

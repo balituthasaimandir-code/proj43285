@@ -9,6 +9,9 @@ import EmergencyHelplines, { HELPLINE_SOURCES } from "./EmergencyHelplines";
 import ShelterList from "./ShelterList";
 import FirstAid from "./FirstAid";
 import SchoolMode from "./SchoolMode";
+import FeedbackForm from "./FeedbackForm";
+import { worthNotifying } from "./lib/pushSubscription.js";
+import { labels, nearLabels, SPEECH_LOCALES } from "./labels";
 import { LANGUAGES, LanguageContext, Localize, translate, useLanguage } from "./i18n";
 
 const TABS = [["sos", "SOS"], ["radar", "Radar"], ["guides", "Guides"], ["kit", "Go-bag"], ["about", "About"]];
@@ -32,14 +35,16 @@ function Sos() {
   }, [sosCountdown]);
   async function copyMessage(withLocation) {
     let text = "EMERGENCY! I need immediate help. Please send assistance.";
+    let locationFailed = false;
+    setStatus("");
     if (withLocation && navigator.geolocation) {
       try {
         const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000 }));
         text += ` My location: https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
-      } catch { setStatus("Could not get your location. Copied the message without it."); }
+      } catch { locationFailed = true; }
     }
     setMessage(text);
-    try { await navigator.clipboard.writeText(text); setStatus((s) => s || "Message copied. Paste it into a text or chat."); }
+    try { await navigator.clipboard.writeText(text); setStatus(locationFailed ? "Could not get your location. Copied the message without it." : "Message copied. Paste it into a text or chat."); }
     catch { setStatus("Copy failed. Select and copy the message below."); }
   }
   async function shareLocation() {
@@ -70,8 +75,8 @@ function Sos() {
       <div><span className="eyebrow">NEED HELP NOW?</span><h2>Emergency help</h2><p>Call the national emergency number or choose a service below.</p></div>
       <div className="sos-action">{sosCallReady ? <a className="sos-button" href={`tel:${CONTACTS.find((c) => c.primary)?.number || "112"}`}><span aria-hidden>☎</span> TAP TO CALL <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></a> : <button className="sos-button" type="button" onClick={() => { setSosCallReady(false); setSosCountdown(3); }} aria-label="Start a three-second countdown before opening the emergency dialer"><span aria-live="assertive">{sosCountdown ?? "☎"}</span>{sosCountdown === null ? <>CALL SOS <small>{CONTACTS.find((c) => c.primary)?.number || "112"}</small></> : <>GET READY<small>112</small></>}</button>}{sosCountdown !== null && <button className="ghost sos-cancel" type="button" onClick={() => setSosCountdown(null)}>Cancel</button>}{sosCallReady && <p className="sos-call-hint">Tap the button to open your phone dialer, then tap Call. <button className="ghost sos-cancel" type="button" onClick={() => setSosCallReady(false)}>Cancel</button></p>}</div>
     </section>
-    <a className="shelter-shortcut" href="#odisha-shelter-list">🏠 {lang === "hi" ? "ओडिशा आश्रय सूची" : lang === "or" ? "ଓଡ଼ିଶା ଆଶ୍ରୟ ତାଲିକା" : lang === "te" ? "ఒడిశా ఆశ్రయాల జాబితా" : lang === "ta" ? "ஒடிசா தங்குமிடப் பட்டியல்" : lang === "bn" ? "ওড়িশার আশ্রয়তালিকা" : lang === "mr" ? "ओडिशा निवारा यादी" : "Odisha Shelter List"}</a>
-    <a className="first-aid-shortcut" href="#first-aid-cards">🩹 {lang === "hi" ? "प्राथमिक उपचार त्वरित कार्ड" : lang === "or" ? "ପ୍ରାଥମିକ ଚିକିତ୍ସା ଶୀଘ୍ର କାର୍ଡ" : lang === "te" ? "ప్రథమ చికిత్స త్వరిత కార్డులు" : lang === "ta" ? "முதலுதவி விரைவு அட்டைகள்" : lang === "bn" ? "প্রাথমিক চিকিৎসার দ্রুত কার্ড" : lang === "mr" ? "प्रथमोपचार झटपट कार्ड" : "First-Aid Quick Cards"}</a>
+    <a className="shelter-shortcut" href="#odisha-shelter-list">🏠 {labels(lang).shelters}</a>
+    <a className="first-aid-shortcut" href="#first-aid-cards">🩹 {labels(lang).firstAid}</a>
     <EmergencyHelplines language={lang}/>
     <NearestHelp language={lang}/>
     <ShelterList language={lang}/>
@@ -178,8 +183,8 @@ function Radar({ onOpenGuides }) {
         setCheckedAt(result.updatedAt);
         cachedCheckedAt = result.updatedAt;
         setSources(result.sources);
-        const hasSource = result.sources?.gdacs || result.sources?.usgs;
-        const message = !hasSource ? "Live sources are unavailable. Check the official alert links below." : result.sources.gdacs && result.sources.usgs ? "Nearby reports refreshed from both live sources." : "Nearby reports refreshed; one live source is unavailable.";
+        const available = Object.values(result.sources || {}).filter(Boolean).length;
+        const message = !available ? "Live sources are unavailable. Check the official alert links below." : available === 3 ? "Nearby reports refreshed from all live sources." : "Nearby reports refreshed; some live sources are unavailable.";
         setStatus(message);
         try { localStorage.setItem(key, JSON.stringify({ events: result.events || [], checkedAt: result.updatedAt, sources: result.sources })); } catch {}
       } catch (error) {
@@ -253,7 +258,7 @@ function Radar({ onOpenGuides }) {
     return new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
   }
 
-  const typeInfo = { EQ: ["Earthquake", "〰️"], TC: ["Cyclone", "🌀"], FL: ["Flood", "🌊"], WF: ["Wildfire", "🔥"], VO: ["Volcano", "🌋"] };
+  const typeInfo = { TS: ["Tsunami", "🌊"], EQ: ["Earthquake", "〰️"], TC: ["Cyclone", "🌀"], FL: ["Flood", "🌊"], WF: ["Wildfire", "🔥"], VO: ["Volcano", "🌋"] };
   const locationUrl = position ? `https://maps.google.com/?q=${position.latitude},${position.longitude}` : "#";
   const rankAlert = (event) => {
     const level = String(event.alertLevel || "").toLowerCase();
@@ -264,15 +269,16 @@ function Radar({ onOpenGuides }) {
     const magnitude = Number(String(event.detail || "").match(/[\d.]+/)?.[0] || 0);
     return event.type === "EQ" ? (magnitude >= 6 ? 4 : magnitude >= 5 ? 3 : magnitude >= 4 ? 2 : 1) : 1;
   };
-  const nearAlert = events.filter((event) => rankAlert(event) >= 2).sort((a, b) => rankAlert(b) - rankAlert(a))[0];
-  const nearGuide = nearAlert?.type === "EQ" ? "Earthquake" : nearAlert?.type === "FL" ? "Flood" : nearAlert?.type === "TC" ? "Cyclone" : nearAlert?.type === "WF" ? "Fire" : "Earthquake";
-  const offlineAlertLabel = lang === "hi" ? "ऑफलाइन — आखिरी अपडेट" : lang === "or" ? "ଅଫଲାଇନ୍ — ଶେଷ ଅପଡେଟ୍" : "Offline — last updated";
-  const nearCopy = lang === "hi" ? { title: "अभी आपके पास", safe: "अभी आपके पास कोई गंभीर चेतावनी नहीं है। सुरक्षित रहें।", action: "अभी क्या करें", guide: "गाइड खोलें", empty: "अलर्ट देखने के लिए क्षेत्र खोजें या लोकेशन दें।", area: "शहर या क्षेत्र", placeholder: "भुवनेश्वर, कटक, पुरी...", search: "खोजें", locate: "मेरी लोकेशन", last: "आखिरी अपडेट", steps: ["आधिकारिक निर्देशों का पालन करें।", "खतरे से दूर सुरक्षित जगह पर जाएँ।", "आपातकाल में 112 पर कॉल करें।"] } : lang === "or" ? { title: "ଏବେ ଆପଣଙ୍କ ନିକଟରେ", safe: "ଏବେ ଆପଣଙ୍କ ନିକଟରେ ଗମ୍ଭୀର ସତର୍କତା ନାହିଁ। ସୁରକ୍ଷିତ ରୁହନ୍ତୁ।", action: "ଏବେ କଣ କରିବେ", guide: "ଗାଇଡ୍ ଖୋଲନ୍ତୁ", empty: "ସତର୍କତା ଦେଖିବାକୁ ଅଞ୍ଚଳ ଖୋଜନ୍ତୁ କିମ୍ବା ଅବସ୍ଥାନ ଦିଅନ୍ତୁ।", area: "ସହର କିମ୍ବା ଅଞ୍ଚଳ", placeholder: "ଭୁବନେଶ୍ୱର, କଟକ, ପୁରୀ...", search: "ଖୋଜନ୍ତୁ", locate: "ମୋ ଅବସ୍ଥାନ", last: "ଶେଷ ଅପଡେଟ୍", steps: ["ସରକାରୀ ନିର୍ଦ୍ଦେଶ ମାନନ୍ତୁ।", "ବିପଦଠାରୁ ଦୂରେ ସୁରକ୍ଷିତ ସ୍ଥାନକୁ ଯାଆନ୍ତୁ।", "ଜରୁରୀ ସମୟରେ 112 କୁ କଲ୍ କରନ୍ତୁ।"] } : { title: "Near You Now", safe: "No serious alert near you right now. Stay safe.", action: "What to do now", guide: "Open Guide", empty: "Search an area or use your location to check nearby alerts.", area: "Enter city or area", placeholder: "Bhubaneswar, Cuttack, Puri...", search: "Search", locate: "Use My Location", last: "Last updated", steps: ["Follow official instructions.", "Move to a safer place away from the hazard.", "Call 112 in an emergency."] };
+  const nearAlert = events.filter((event) => rankAlert(event) >= 2 && worthNotifying(event)).sort((a, b) => rankAlert(b) - rankAlert(a))[0];
+  const nearGuide = { EQ: "Earthquake", FL: "Flood", TC: "Cyclone", TS: "Tsunami", WF: "Forest fire" }[nearAlert?.type];
+  const allSources = sources?.sachet && (sources.gdacs || sources.usgs);
+  const offlineAlertLabel = labels(lang).offlineAlert;
+  const nearCopy = nearLabels(lang);
 
   return <Localize><section>
     <div className="near-now-card" data-severity={nearAlert ? (rankAlert(nearAlert) >= 4 ? "danger" : rankAlert(nearAlert) === 3 ? "warning" : "watch") : "safe"}>
       <span className="eyebrow">{nearCopy.title}</span>
-      {nearAlert ? <><h2>{nearAlert.type === "EQ" ? "Earthquake" : typeInfo[nearAlert.type]?.[0] || nearAlert.type}</h2><p><strong>{nearAlert.name}</strong>{nearAlert.time ? ` · ${new Date(nearAlert.time).toLocaleString()}` : ""}</p>{offline && checkedAt && <small>{offlineAlertLabel} {new Date(checkedAt).toLocaleString()}</small>}<h3>{nearCopy.action}</h3><ol>{nearCopy.steps.map((step) => <li key={step}>{step}</li>)}</ol><button type="button" className="near-guide-button" onClick={() => onOpenGuides(nearGuide)}>{nearCopy.guide}</button></> : position && sources && (sources.gdacs || sources.usgs) ? <><p className="near-safe-message">{nearCopy.safe}</p><small>{offline ? offlineAlertLabel : nearCopy.last} {checkedAt ? new Date(checkedAt).toLocaleString() : ""}</small></> : <p>{nearCopy.empty}</p>}
+      {nearAlert ? <><h2>{nearAlert.type === "EQ" ? "Earthquake" : typeInfo[nearAlert.type]?.[0] || nearAlert.type}</h2><p><strong>{nearAlert.name}</strong>{nearAlert.time ? ` · ${new Date(nearAlert.time).toLocaleString()}` : ""}</p>{offline && checkedAt && <small>{offlineAlertLabel} {new Date(checkedAt).toLocaleString()}</small>}<p>{nearAlert.detail}</p><h3>{nearCopy.action}</h3><ol>{nearCopy.steps.map((step) => <li key={step}>{step}</li>)}</ol>{nearGuide && <button type="button" className="near-guide-button" onClick={() => onOpenGuides(nearGuide)}>{nearCopy.guide}</button>}</> : position && sources ? <><p className="near-safe-message">{allSources ? nearCopy.safe : nearCopy.unsure}</p><small>{offline ? offlineAlertLabel : nearCopy.last} {checkedAt ? new Date(checkedAt).toLocaleString() : ""}</small></> : <p>{nearCopy.empty}</p>}
     </div>
     <form className="radar-area-search" onSubmit={searchArea}><label htmlFor="radar-area">{nearCopy.area}</label><div><input id="radar-area" value={areaInput} onChange={(event) => setAreaInput(event.target.value)} placeholder={nearCopy.placeholder}/><button type="submit">{nearCopy.search}</button></div><button type="button" className="ghost" onClick={() => { setAreaName(""); locate(); }}>{nearCopy.locate}</button>{areaError && <p role="status">{areaError}</p>}{areaName && <p role="status">{nearCopy.near} {areaName}</p>}</form>
     <div className="radar-head"><div><span className="eyebrow">LIVE HAZARD RADAR</span><h2>Nearby reported hazards</h2><p>Check official event reports around your current location.</p></div><div className="radar-art" aria-hidden="true"><span>⌖</span><i/><b/></div></div>
@@ -285,9 +291,9 @@ function Radar({ onOpenGuides }) {
         {events.length ? events.map((event) => {
           const [label, icon] = typeInfo[event.type] || [event.type, "⚠️"];
           return <article className="hazard-card" key={event.id}><span className="hazard-icon" aria-hidden="true">{icon}</span><div className="hazard-info"><div className="hazard-title"><strong>{event.name}</strong>{event.alertLevel && <span className={`alert-tag alert-${event.alertLevel.toLowerCase()}`}>{event.alertLevel}</span>}</div><p>{label} · {event.detail}</p><small>{event.distanceKm} km away · {event.source}{event.time ? ` · ${new Date(event.time).toLocaleDateString()}` : ""}</small></div><a href={event.url} target="_blank" rel="noreferrer" aria-label={`View ${event.name} source`}>↗</a></article>;
-        }) : position && !loading && <div className="empty-hazards"><strong>{offline ? "No saved reports are available for this area yet." : sources?.gdacs || sources?.usgs ? `No active reports found in ${radiusKm} km.` : "Live reports are temporarily unavailable."}</strong><p>This feed may not include every local warning. Check official alerts before making safety decisions.</p></div>}
+        }) : position && !loading && <div className="empty-hazards"><strong>{offline ? "No saved reports are available for this area yet." : allSources ? `No active reports found in ${radiusKm} km.` : "Live reports are temporarily unavailable."}</strong><p>This feed may not include every local warning. Check official alerts before making safety decisions.</p></div>}
       </div>}
-      {sources && <p className="source-status">Sources: {sources.gdacs ? "GDACS global hazards" : "GDACS unavailable"} · {sources.usgs ? "USGS earthquakes" : "USGS unavailable"}</p>}
+      {sources && <p className="source-status">Sources: {sources.gdacs ? "GDACS global hazards" : "GDACS unavailable"} · {sources.usgs ? "USGS earthquakes" : "USGS unavailable"} · {sources.sachet ? "NDMA SACHET (India)" : "SACHET unavailable"}</p>}
     </div>
     <section className="panel weather-panel" aria-labelledby="weather-title">
       <div className="weather-heading"><div><span className="eyebrow">LOCAL WEATHER</span><h2 id="weather-title">Live weather forecast</h2><p>Current conditions and a 5-day outlook for your location.</p></div><button type="button" className="ghost" onClick={() => setWeatherRefreshKey((value) => value + 1)} disabled={!position || weatherLoading}>{weatherLoading ? "Updating..." : "Refresh"}</button></div>
@@ -374,7 +380,7 @@ function NotificationControls({ position }) {
       if (permission !== "granted") { setMessage("Allow notifications in browser settings to try the demo."); return; }
       await navigator.serviceWorker.register("/sw.js");
       const registration = await navigator.serviceWorker.ready;
-      await registration.showNotification("SafeRoutePlus demo notification", { body: "Demo only. This is not a real disaster alert.", icon: "/saferouteplus-icon.svg", tag: "saferouteplus-demo", data: { url: "/?notification=demo" } });
+      await registration.showNotification("SafeRoutePlus demo notification", { body: "Demo only. This is not a real disaster alert.", icon: "/icon-192.png", badge: "/badge-96.png", tag: "saferouteplus-demo", data: { url: "/?notification=demo" } });
       setMessage("Demo notification sent. This is not a real alert.");
     } catch { setMessage("Could not show the demo. Check your browser notification settings."); }
   }
@@ -385,7 +391,7 @@ function NotificationControls({ position }) {
 function Guides({ initialKey, onOpenFirstAid }) {
   const { tx, lang } = useLanguage();
   const [key, setKey] = useState(initialKey || "Earthquake"); const g = GUIDES[key];
-  return <Localize><section><span className="eyebrow">BE PREPARED</span><h2>Disaster guides</h2><button type="button" className="first-aid-shortcut" onClick={onOpenFirstAid}>🩹 {lang === "hi" ? "प्राथमिक उपचार त्वरित कार्ड" : lang === "or" ? "ପ୍ରାଥମିକ ଚିକିତ୍ସା ଶୀଘ୍ର କାର୍ଡ" : lang === "te" ? "ప్రథమ చికిత్స త్వరిత కార్డులు" : lang === "ta" ? "முதலுதவி விரைவு அட்டைகள்" : lang === "bn" ? "প্রাথমিক চিকিৎসার দ্রুত কার্ড" : lang === "mr" ? "प्रथमोपचार झटपट कार्ड" : "First-Aid Quick Cards"}</button><div className="disaster-grid">{Object.entries(GUIDES).map(([name, v]) => <button key={name} className={`disaster-card ${key === name ? "selected" : ""} art-${v.art}`} onClick={() => setKey(name)} aria-pressed={key === name}><span className="disaster-art" aria-hidden="true">{v.icon}</span><strong>{tx(name)}</strong><span className="card-arrow">↗</span></button>)}</div><div className="guide-detail"><span className="eyebrow">{tx(g.tagline)}</span><h2>{g.icon} {tx(key)}</h2><ol className="steps">{g.steps.map(([title, body]) => <li key={title}><h3>{tx(title)}</h3><p>{tx(body)}</p></li>)}</ol></div></section></Localize>;
+  return <Localize><section><span className="eyebrow">BE PREPARED</span><h2>Disaster guides</h2><button type="button" className="first-aid-shortcut" onClick={onOpenFirstAid}>🩹 {labels(lang).firstAid}</button><div className="disaster-grid">{Object.entries(GUIDES).map(([name, v]) => <button key={name} className={`disaster-card ${key === name ? "selected" : ""} art-${v.art}`} onClick={() => setKey(name)} aria-pressed={key === name}><span className="disaster-art" aria-hidden="true">{v.icon}</span><strong>{tx(name)}</strong><span className="card-arrow">↗</span></button>)}</div><div className="guide-detail"><span className="eyebrow">{tx(g.tagline)}</span><h2>{g.icon} {tx(key)}</h2><ol className="steps">{g.steps.map(([title, body]) => <li key={title}><h3>{tx(title)}</h3><p>{tx(body)}</p></li>)}</ol></div></section></Localize>;
 }
 
 function Kit() {
@@ -400,7 +406,7 @@ function Kit() {
 function About() {
   const { lang, setLang, tx } = useLanguage();
   const url = "https://saferouteplus.vercel.app";
-  return <Localize><section><span className="eyebrow">ABOUT THIS PROJECT</span><h2>SafeRoutePlus</h2><OfflinePack language={lang}/><div className="about-card"><div className="about-copy"><span className="about-mark">S+</span><h3>Made to help in an emergency.</h3><p>A quick access companion for emergency calls, SOS messages, disaster guidance and preparedness.</p><p className="creator-name">Sai Sankar Dash</p></div><div className="qr-card"><h3>Open SafeRoutePlus</h3><a href={url} target="_blank" rel="noreferrer"><img src="/newappqr.png" alt={`QR code linking to ${url}`} width="180" height="180"/></a><a href={url} target="_blank" rel="noreferrer">{url}</a><small>Scan with your phone camera</small></div></div><section className="language-settings"><label htmlFor="app-language">{tx("Language settings")}</label><select id="app-language" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></section><section className="helpline-sources"><h3>Emergency helpline sources</h3><p>Verified 29 December 2026. Numbers can change; use 112 for urgent emergencies.</p><ul>{HELPLINE_SOURCES.map(([name, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{name}</a></li>)}</ul></section><div className="notice"><strong>Share SafeRoutePlus</strong><p>Scan the QR code or visit <a href={url} target="_blank" rel="noreferrer">saferouteplus.vercel.app</a>.</p></div></section></Localize>;
+  return <Localize><section><span className="eyebrow">ABOUT THIS PROJECT</span><h2>SafeRoutePlus</h2><OfflinePack language={lang}/><div className="about-card"><div className="about-copy"><img className="about-mark" src="/icon-192.png" alt="" width="48" height="48"/><h3>Made to help in an emergency.</h3><p>A quick access companion for emergency calls, SOS messages, disaster guidance and preparedness.</p><p className="creator-name">Sai Sankar Dash</p></div><div className="qr-card"><h3>Open SafeRoutePlus</h3><a href={url} target="_blank" rel="noreferrer"><img src="/newappqr.png" alt={`QR code linking to ${url}`} width="180" height="180"/></a><a href={url} target="_blank" rel="noreferrer">{url}</a><small>Scan with your phone camera</small></div></div><section className="language-settings"><label htmlFor="app-language">{tx("Language settings")}</label><select id="app-language" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></section><FeedbackForm language={lang}/><section className="helpline-sources"><h3>Emergency helpline sources</h3><p>Verified 29 December 2026. Numbers can change; use 112 for urgent emergencies.</p><ul>{HELPLINE_SOURCES.map(([name, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{name}</a></li>)}</ul></section><div className="notice"><strong>Share SafeRoutePlus</strong><p>Scan the QR code or visit <a href={url} target="_blank" rel="noreferrer">saferouteplus.vercel.app</a>.</p></div></section></Localize>;
 }
 
 export default function Home() {
@@ -430,7 +436,7 @@ export default function Home() {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = ({ en: "en-IN", hi: "hi-IN", or: "or-IN", te: "te-IN", ta: "ta-IN", bn: "bn-IN", mr: "mr-IN" })[lang] || "en-IN";
+      utterance.lang = SPEECH_LOCALES[lang] || "en-IN";
       utterance.onend = () => onDone?.();
       utterance.onerror = () => onDone?.();
       window.speechSynthesis.speak(utterance);
@@ -453,7 +459,7 @@ export default function Home() {
     try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); stream.getTracks().forEach((track) => track.stop()); } catch (error) { setVoiceStatus(error.name === "NotAllowedError" || error.name === "PermissionDeniedError" ? "Allow microphone in browser settings, then try again." : error.name === "NotFoundError" ? "No microphone was found. Connect or enable a microphone, then try again." : "Microphone could not start. Check browser settings and try again."); return; }
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
-    recognition.lang = ({ en: "en-IN", hi: "hi-IN", or: "or-IN", te: "te-IN", ta: "ta-IN", bn: "bn-IN", mr: "mr-IN" })[lang] || "en-IN";
+    recognition.lang = SPEECH_LOCALES[lang] || "en-IN";
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onstart = () => {
@@ -470,7 +476,7 @@ export default function Home() {
       else if (/\b(go\s?-?\s?bag|gobag|checklist|kit|supplies)\b|अत्यावश्यक पिशवी|అత్యవసర బ్యాగ్|அவசரப் பை|জরুরি ব্যাগ/.test(command)) { changeSection("kit"); speak(tx("Opening Go-bag.")); }
       else if (/\b(about|about page|project|creator)\b|माहिती|గురించి|பற்றி|পরিচিতি/.test(command)) { changeSection("about"); speak(tx("Opening About.")); }
       else if (/\b(sos|emergency|call|ambulance|police)\b|आपत्कालीन मदत|అత్యవసర సహాయం|அவசர உதவி|জরুরি সহায়তা/.test(command)) { changeSection("sos"); speak(tx("Opening SOS emergency help.")); }
-      else { speak(lang === "hi" ? "मैं समझ नहीं पाया, कृपया फिर से कोशिश करें।" : lang === "or" ? "ମୁଁ ବୁଝିପାରିଲି ନାହିଁ, ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।" : "I did not understand, please try again."); }
+      else { speak(labels(lang).notUnderstood); }
     };
     recognition.onerror = (event) => {
       setListening(false);
@@ -532,16 +538,16 @@ export default function Home() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.code || "MEDICINE_AI_FAILED");
       if (data.answer) setMedicineAnswer(data.answer);
-      else setMedicineError(medicineImage ? "Photo is not clear. Please take a clear photo again." : "Medicine AI could not answer. Please try again.");
-    } catch {
-      setMedicineError(!navigator.onLine ? "Medicine AI needs internet. For emergency call 112 / doctor." : medicineImage ? "Photo is not clear. Please take a clear photo again." : "Medicine AI could not answer. Please try again.");
+      else throw new Error("MEDICINE_AI_FAILED");
+    } catch (error) {
+      setMedicineError(!navigator.onLine ? "Medicine AI needs internet. For emergency call 112 / doctor." : error.message === "RATE_LIMITED" ? "Too many requests. Please wait a few minutes and try again." : error.message === "PHOTO_NOT_CLEAR" ? "Photo is not clear. Please take a clear photo again." : "Medicine AI is unavailable right now. For an emergency call 112 or a doctor.");
     } finally { setMedicineLoading(false); }
   }
   function readMedicineAnswer() {
     if (!medicineAnswer || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(medicineAnswer);
-    utterance.lang = lang === "or" ? "or-IN" : lang === "hi" ? "hi-IN" : "en-IN";
+    utterance.lang = SPEECH_LOCALES[lang] || "en-IN";
     utterance.onstart = () => setReadingMedicineAnswer(true);
     utterance.onend = () => setReadingMedicineAnswer(false);
     utterance.onerror = () => setReadingMedicineAnswer(false);
@@ -568,7 +574,7 @@ export default function Home() {
   useEffect(() => { if (new URLSearchParams(window.location.search).has("notification")) changeSection("radar"); }, []);
   useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem("saferoute-theme", theme); } catch {} }, [theme]);
   return <LanguageContext.Provider value={{ lang, setLang, tx }}><Localize><>
-    {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><label className="menu-language-label" htmlFor="menu-language">{tx("Language settings")}</label><select id="menu-language" className="menu-language-select" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select><nav className="side-menu-links" aria-label="App menu">{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { changeSection(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-contacts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "आपातकालीन संपर्क" : lang === "or" ? "ଜରୁରୀ ଯୋଗାଯୋଗ" : "Emergency Contacts"}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-helplines")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "\u0906\u092a\u093e\u0924\u0915\u093e\u0932\u0940\u0928 \u0928\u0902\u092c\u0930" : lang === "or" ? "\u0b1c\u09b0\u09c1\u09b0\u09c0 \u09a8\u09ae\u09cd\u09ac\u09b0" : "Emergency Numbers"}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("odisha-shelter-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{lang === "hi" ? "ओडिशा आश्रय सूची" : lang === "or" ? "ଓଡ଼ିଶା ଆଶ୍ରୟ ତାଲିକା" : lang === "te" ? "ఒడిశా ఆశ్రయాల జాబితా" : lang === "ta" ? "ஒடிசா தங்குமிடப் பட்டியல்" : lang === "bn" ? "ওড়িশার আশ্রয়তালিকা" : lang === "mr" ? "ओडिशा निवारा यादी" : "Odisha Shelter List"}</button><button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("first-aid-cards")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}>{lang === "hi" ? "प्राथमिक उपचार त्वरित कार्ड" : lang === "or" ? "ପ୍ରାଥମିକ ଚିକିତ୍ସା ଶୀଘ୍ର କାର୍ଡ" : lang === "te" ? "ప్రథమ చికిత్స త్వరిత కార్డులు" : lang === "ta" ? "முதலுதவி விரைவு அட்டைகள்" : lang === "bn" ? "প্রাথমিক চিকিৎসার দ্রুত কার্ড" : lang === "mr" ? "प्रथमोपचार झटपट कार्ड" : "First-Aid Quick Cards"}</button><button type="button" aria-pressed={schoolMode} onClick={() => { toggleSchoolMode(); setMenuOpen(false); }}>{tx(schoolMode ? "Kids App: ON" : "Kids App: OFF")}</button></nav><OfflinePack language={lang}/></aside></div>}
+    {menuOpen && <div className="accessibility-backdrop" onMouseDown={() => setMenuOpen(false)}><aside className="accessibility-panel side-menu-panel" role="dialog" aria-modal="true" aria-labelledby="side-menu-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMenuOpen(false)} aria-label="Close menu">Close</button><span className="eyebrow">SAFEROUTEPLUS</span><h2 id="side-menu-title">Menu</h2><label className="menu-language-label" htmlFor="menu-language">{tx("Language settings")}</label><select id="menu-language" className="menu-language-select" value={lang} onChange={(event) => setLang(event.target.value)}>{LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select><nav className="side-menu-links" aria-label="App menu">{!schoolMode && <>{TABS.map(([id, label]) => <button key={id} type="button" onClick={() => { changeSection(id); setMenuOpen(false); }}>{label}</button>)}<button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-contacts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{labels(lang).contacts}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("emergency-helplines")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{labels(lang).numbers}</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("odisha-shelter-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); }}>{labels(lang).shelters}</button><button type="button" onClick={() => { setMenuOpen(false); setMedicinePanelOpen(true); }}>Medicine AI</button><button type="button" onClick={() => { changeSection("sos"); setMenuOpen(false); window.setTimeout(() => document.getElementById("first-aid-cards")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}>{labels(lang).firstAid}</button></>}<button type="button" aria-pressed={schoolMode} onClick={() => { toggleSchoolMode(); setMenuOpen(false); }}>{tx(schoolMode ? "Kids App: ON" : "Kids App: OFF")}</button></nav><OfflinePack language={lang}/></aside></div>}
     {medicinePanelOpen && <div className="accessibility-backdrop" onMouseDown={() => setMedicinePanelOpen(false)}><aside className="accessibility-panel" role="dialog" aria-modal="true" aria-labelledby="medicine-panel-title" onMouseDown={(event) => event.stopPropagation()}><button className="accessibility-close" onClick={() => setMedicinePanelOpen(false)} aria-label="Close Medicine AI">Close</button><section className="medicine-ai"><span className="eyebrow">HEALTH INFORMATION</span><h2 id="medicine-panel-title">Medicine AI</h2><p>Take a clear photo of the medicine box or label, or ask a general health question. Medicine label text is summarized in English, Hindi, and Odia.</p><form onSubmit={askMedicineAI}>
   <div className="medicine-photo-actions">
     <button className="ghost" type="button" disabled={medicineLoading} onClick={() => medicineCameraInputRef.current?.click()}>Take photo</button>
@@ -582,7 +588,7 @@ export default function Home() {
   <button className="accessibility-enable" type="submit" disabled={medicineLoading || (!medicineQuestion.trim() && !medicineImage)}>{medicineLoading ? "Reading medicine... please wait" : "Ask Medicine AI"}</button>
   {medicineLoading && <p className="medicine-loading" role="status" aria-live="polite">Reading medicine... please wait</p>}
 </form>{medicineError && <><p className="medicine-error" role="alert">{medicineError}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button></>}{medicineAnswer && <div className="medicine-answer" aria-live="polite"><p>{medicineAnswer}</p><button className="ghost" type="button" disabled={medicineLoading} onClick={() => askMedicineAI()}>Try Again</button><div className="medicine-audio-controls"><button className="ghost" type="button" onClick={readMedicineAnswer}>Read answer aloud</button><button className="ghost" type="button" onClick={stopMedicineAnswer} disabled={!readingMedicineAnswer}>Stop reading</button></div></div>}<p className="medicine-disclaimer"><strong>This does not diagnose or prescribe. Please ask a doctor or pharmacist.</strong><span>Medicine AI must not provide or be used to decide a dose or treatment.</span></p></section></aside></div>}
-    <header className="top"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><a className="brand" href="#home" onClick={() => changeSection("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><span className="brand-icon">S+</span><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "🌙" : "☀️"}</span></button><div className="header-secondary"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button></div></header>
+    <header className="top"><button className="menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><a className="brand" href="#home" onClick={() => changeSection("sos")} title="SafeRoutePlus home" aria-label="SafeRoutePlus home"><img className="brand-icon" src="/icon-192.png" alt="" width="40" height="40"/><span><strong>SafeRoutePlus</strong><small>Emergency &amp; disaster guide</small></span></a><button className="theme-toggle" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`} title={`Switch to ${theme === "light" ? "night" : "day"} mode`}><span aria-hidden="true">{theme === "light" ? "🌙" : "☀️"}</span></button><div className="header-secondary"><InstallApp/><button className="voice-toggle" onClick={startVoiceAssistant} aria-pressed={listening} aria-label={listening ? "Stop voice assistant" : "Start voice assistant"}>{listening ? "Stop" : "Voice"}</button></div></header>
     {voiceStatus && <div className={`voice-status ${listening ? "is-listening" : ""}`} role="status" aria-live="polite"><span>{voiceStatus}</span>{voiceTranscript && <p className="voice-transcript">You said: {voiceTranscript}</p>}{!listening && <button type="button" className="ghost" onClick={startVoiceAssistant}>Try Again</button>}{!voiceSupported && <form className="voice-fallback" onSubmit={(event) => { event.preventDefault(); const value = voiceInput.trim().toLowerCase(); setVoiceTranscript(voiceInput); setVoiceStatus("I did not understand, please try again."); if (/radar/.test(value)) changeSection("radar"); else if (/guide/.test(value)) changeSection("guides"); else if (/sos|emergency/.test(value)) changeSection("sos"); else if (/go.?bag|kit/.test(value)) changeSection("kit"); else if (/about/.test(value)) changeSection("about"); }}> <label htmlFor="voice-fallback-input">Type a section to open</label><input id="voice-fallback-input" value={voiceInput} onChange={(event) => setVoiceInput(event.target.value)} /><button type="submit">Open</button></form>}</div>}<main>{schoolMode ? <SchoolMode language={lang} onLanguageChange={setLang} onExit={toggleSchoolMode}/> : <>{tab === "sos" && <Sos/>}{tab === "radar" && <Radar onOpenGuides={(key) => { setGuideTarget(key); changeSection("guides"); }}/ >}{tab === "guides" && <Guides initialKey={guideTarget} onOpenFirstAid={() => { changeSection("sos"); window.setTimeout(() => document.getElementById("first-aid-cards")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}/ >}{tab === "kit" && <Kit/>}{tab === "about" && <About/>}</>}</main><nav className="nav" aria-label="Sections">{schoolMode ? <button type="button" aria-current="page" aria-label={tx("Kids App 🎒")} onClick={() => document.getElementById("school-weather-card")?.scrollIntoView({ behavior: "smooth", block: "start" })}><span className="nav-icon" aria-hidden="true">{String.fromCodePoint(0x1f392)}</span>{tx("Kids App 🎒")}</button> : TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => changeSection(id)}><span className="nav-icon" aria-hidden="true">{{sos:"\uD83D\uDEA8",radar:"\uD83D\uDCE1",guides:"\uD83D\uDCD6",kit:"\uD83C\uDF92",about:"\u2139\uFE0F"}[id]}</span>{label}</button>)}</nav>
   </></Localize></LanguageContext.Provider>;
 }

@@ -40,3 +40,5 @@ In GitHub, open this repository's **Settings → Secrets and variables → Actio
 Enable GitHub Actions for the repository. The `Nearby hazard push alerts` workflow in `.github/workflows/nearby-hazard-push.yml` checks every five minutes. GitHub can delay scheduled runs during busy periods; public repositories can also have schedules disabled after 60 days without activity.
 
 Once Vercel has redeployed and the workflow is enabled, use the Radar page to allow notifications, locate yourself, and select **Enable automatic alerts**. **Send demo notification** only creates a test notification; it does not report a real hazard.
+
+The scan sends notifications for new GDACS and USGS reports, and for orange or red NDMA SACHET warnings.

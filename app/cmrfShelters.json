@@ -1,0 +1,842 @@
+{
+ "Balasore": [
+  {
+   "name": "Multipurpose Cyclone Shelter, Anji",
+   "area": "Anji",
+   "address": "A P High School; Anji GP, Bahanaga block"
+  }
+ ],
+ "Bargarh": [
+  {
+   "name": "Multipurpose Flood Shelter, Ganthiapali",
+   "area": "Ganthiapali",
+   "address": "Community place in the entrance of the village; Bhainatura GP, Ambabhona block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Antaradi",
+   "area": "Antaradi",
+   "address": "Community place in the entrance of the village; Kapasira GP, Ambabhona block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Gondturum",
+   "area": "Gondturum",
+   "address": "Near School; Gondturum GP, Bheden block"
+  }
+ ],
+ "Bhadrak": [
+  {
+   "name": "Multipurpose Cyclone Shelter, Nandapur",
+   "area": "Nandapur",
+   "address": "Near Nandapur ME School; Adhuan GP, Basudevpur block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Sarangapur",
+   "area": "Sarangapur",
+   "address": "Near Sarangapur UP School; Jagannathpur GP, Basudevpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Bahabalpur",
+   "area": "Bahabalpur",
+   "address": "NK High School Campus; Bahabalpur GP, Tihidi block"
+  }
+ ],
+ "Boudh": [
+  {
+   "name": "Multipurpose Flood Shelter, Bahira",
+   "area": "Bahira",
+   "address": "Near Panchayat High school; Bahira GP, Boudh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Dharmanagar",
+   "area": "Dharmanagar",
+   "address": "High School; Harabhanga GP, Harabhanga block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Ghantapada",
+   "area": "Ghantapada",
+   "address": "High School; Ghantapada GP, Kantamal block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kuitajore",
+   "area": "Kuitajore",
+   "address": "Community Land; Kantamal GP, Kantamal block"
+  }
+ ],
+ "Cuttack": [
+  {
+   "name": "Multipurpose Flood Shelter, Patenigaon",
+   "area": "Patenigaon",
+   "address": "Patenigaon, Sarbaswar Bidyapitha; Katikia Sahi GP, Athagarh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Dahisara",
+   "area": "Dahisara",
+   "address": "Dahisara School; Mahakalabasta GP, Athagarh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Baigani",
+   "area": "Baigani",
+   "address": "Maijori Up Graded High School,; Anuary GP, Banki block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Ostia",
+   "area": "Ostia",
+   "address": "Backside of Dadhi Baman Temple; Ostia GP, Banki block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Gopinathpur",
+   "area": "Gopinathpur",
+   "address": "Samir Kumar Girls High School, Gopindthpur; Gopinathpur GP, Baramba block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Gadajit",
+   "area": "Gadajit",
+   "address": "Dompada College; Dompada GP, Dompada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Mulabasanta",
+   "area": "Mulabasanta",
+   "address": "Bagmi Biswanath Bidyaniketan, Mulabasanta; Mulabasanta GP, Mahanga block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Ekdal",
+   "area": "Ekdal",
+   "address": "Adjancet to Bauti Nodal Bidyapitha, Ekdal; Ekdal GP, Narasinghpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Eranch",
+   "area": "Eranch",
+   "address": "Near Eranch Kendra Prathaika Bidyapitha; Eranch GP, Niali block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kasharda",
+   "area": "Kasharda",
+   "address": "Laxminagaryan Bidyapitha, Kasharda.; Kasharda GP, Niali block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Karanga",
+   "area": "Karanga",
+   "address": "Sidhmangala Bidyaniketan, Karanga; Sadansa GP, Niali block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Nagaspur",
+   "area": "Nagaspur",
+   "address": "Infront of Jayanti Bidyapithya, Nagspur; Nagaspur GP, Nischintkoili block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Brahmankhanda",
+   "area": "Brahmankhanda",
+   "address": "Sirio M.E. School; Sirlo GP, Nischintkoili block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kayalpada",
+   "area": "Kayalpada",
+   "address": "Near Kayalapadd G.P.Office; Kayalpada GP, Tangi Choudwar block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Hatamala",
+   "area": "Hatamala",
+   "address": "Hatamala Primary School; Badanauput GP, Tigiria block"
+  }
+ ],
+ "Dhenkanal": [
+  {
+   "name": "Multipurpose Flood Shelter, Asurabandha",
+   "area": "Asurabandha",
+   "address": "High School; Bhusal GP, Bhuban block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Nahada",
+   "area": "Nahada",
+   "address": "Anchalika high school,Lahada; Kashipur GP, Gondia block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Khandabandha",
+   "area": "Khandabandha",
+   "address": "High School; Khandabandha GP, Gondia block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Budhibili",
+   "area": "Budhibili",
+   "address": "High School; Budhibili GP, Kamakhyanagar block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kankadahad",
+   "area": "Kankadahad",
+   "address": "Near High School; Kankadahad GP, Kankadahad block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Khadagprasad",
+   "area": "Khadagprasad",
+   "address": "Primary School; Khadagprasad GP, Odapada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kuspanga",
+   "area": "Kuspanga",
+   "address": "Side of UP School; Kuspanga GP, Odapada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Panigengutia",
+   "area": "Panigengutia",
+   "address": "High School; Rentapat GP, Parjang block"
+  }
+ ],
+ "Gajapati": [
+  {
+   "name": "Multipurpose Flood Shelter, Bhupati Laxmipur",
+   "area": "Bhupati Laxmipur",
+   "address": "Near Hanuman Temple (Community Place); Goribandha GP, Kashinagar block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Khandaba (Sara)",
+   "area": "Khandaba (Sara)",
+   "address": "Bansidhar High School; Khandaba GP, Kashinagar block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Partada",
+   "area": "Partada",
+   "address": "Near Partada UP School; Partada GP, Kashinagar block"
+  }
+ ],
+ "Ganjam": [
+  {
+   "name": "Multipurpose Cyclone Shelter, Govindapur",
+   "area": "Govindapur",
+   "address": "Near UP School (Shiv Temple); Jhatipadar GP, Chikiti block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Aladpur",
+   "area": "Aladpur",
+   "address": "Near U.P. School; Katturu GP, Chikiti block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Dayanidhipeta",
+   "area": "Dayanidhipeta",
+   "address": "Near U.P. School; Katturu GP, Chikiti block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Chandanabada (ODRP Area)",
+   "area": "Chandanabada (ODRP Area)",
+   "address": "ODRP site; Katturu GP, Chikiti block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Bhismagiri",
+   "area": "Bhismagiri",
+   "address": "Inside Ramjee Maha Vidyalaya; Bhismagiri GP, Digapahandi block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Kalyanipur",
+   "area": "Kalyanipur",
+   "address": "Infront of Anganwadi Center; Kainchapur GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Malli Jagannathpur",
+   "area": "Malli Jagannathpur",
+   "address": "Backside of UP School, Malli Jagannathpur.; Kainchapur GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Barada",
+   "area": "Barada",
+   "address": "Near Gram Vikas Water tank.; Mallada GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Raghunathpur",
+   "area": "Raghunathpur",
+   "address": "Near UP School; Ramagarh GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Gouranga Patna",
+   "area": "Gouranga Patna",
+   "address": "Premises of Primery School; Sana Rama Chandrapur GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Santoshpur",
+   "area": "Santoshpur",
+   "address": "Beside main road starting of the village; Santoshpur GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Belapada",
+   "area": "Belapada",
+   "address": "Beside of U.P. School; Subalaya GP, Ganjam block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kharida",
+   "area": "Kharida",
+   "address": "Right side of Kharida M.E. School; Kharida GP, Hinjilicut block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Gopalpur",
+   "area": "Gopalpur",
+   "address": "Behind Nodal U.P. School; Gopalpur GP, Rangeilunda block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Gunupur",
+   "area": "Gunupur",
+   "address": "Near Gunupur ODRP Project site; Keluapalli GP, Rangeilunda block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Antarabati",
+   "area": "Antarabati",
+   "address": "Near U.P. School; Karapalli GP, Rangeilunda (Tahasil-Kanisi) block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Loudigam (Garampeta)",
+   "area": "Loudigam (Garampeta)",
+   "address": "Near UP School; Keluapalli GP, Rangeilunda (Tahasil-Kanisi) block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Dhepanuapada",
+   "area": "Dhepanuapada",
+   "address": "Near U.P. School; Sasanapadar GP, Rangeilunda (Tahasil-Kanisi) block"
+  }
+ ],
+ "Jagatsinghpur": [
+  {
+   "name": "Multipurpose Flood Shelter, Sribantapur",
+   "area": "Sribantapur",
+   "address": "Adjacent to Godhuli Kala Parisad; Apandara GP, Balikuda block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Marichpur",
+   "area": "Marichpur",
+   "address": "Infront of Gadi Brahma Bidyapitha, Marchipur; Marichpur GP, Balikuda block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Bagadihi (Hamlet Of Ambiki)",
+   "area": "Bagadihi (Hamlet Of Ambiki)",
+   "address": "Near Bgadihi Primary School; Ambiki GP, Erasama block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Gadaharishpur",
+   "area": "Gadaharishpur",
+   "address": "Near Nolia Sahi Primary School, Gadaharishpur; Gadaharishpur GP, Erasama block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Dahibara",
+   "area": "Dahibara",
+   "address": "Near Dahibara Primary School,; Japa GP, Erasama block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Gandakipur",
+   "area": "Gandakipur",
+   "address": "Near Trinath Temple, Gandakipur; Gandakipur GP, Kujanga block"
+  }
+ ],
+ "Jajpur": [
+  {
+   "name": "Multipurpose Flood Shelter, Mahipur",
+   "area": "Mahipur",
+   "address": "Community Land; Anaka GP, Barchana block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Krushnapur Sasan",
+   "area": "Krushnapur Sasan",
+   "address": "Adjacent to Krushnapur Sasan UGME School; Anaka GP, Barchana block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Udayanathpur",
+   "area": "Udayanathpur",
+   "address": "Udayanathpur UP School; Arangabad GP, Bari block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Raipur",
+   "area": "Raipur",
+   "address": "Rajpur Nodal UP School; Bhanra GP, Bari block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Madhusudanpur",
+   "area": "Madhusudanpur",
+   "address": "Angalo UP School; Madhusudanpur GP, Bari block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Bangara",
+   "area": "Bangara",
+   "address": "Kruupasindhu High School; Bangara GP, Binjharpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Haladidiha (Phalapur)",
+   "area": "Haladidiha (Phalapur)",
+   "address": "Achyutachaaran High School; Haladidiha GP, Binjharpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Naubanka (Jari)",
+   "area": "Naubanka (Jari)",
+   "address": "Dhruba Charan High School, Naubanka, Jari; Jari GP, Binjharpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Trijanga",
+   "area": "Trijanga",
+   "address": "Near Buddha Raj Bidyapitha, Danagadi; Trijanga GP, Danagadi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kantigadia",
+   "area": "Kantigadia",
+   "address": "Madhukeswari Bidyapitha; Kantigadia GP, Dharmasala block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Beleswar (Chainipur)",
+   "area": "Beleswar (Chainipur)",
+   "address": "Chainipur ME School campur; Chainipur GP, Jajpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Chhatisdebil",
+   "area": "Chhatisdebil",
+   "address": "Nakshyatra Malini High School; Chhatisdebil GP, Jajpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Adanga- Purusottampur",
+   "area": "Adanga- Purusottampur",
+   "address": "Purusottampur Jena Sahi; Khairabad GP, Jajpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Ranpur",
+   "area": "Ranpur",
+   "address": "Adjacent to Baishnab Charan ME/High School; Ranpur GP, Korei block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Laxminagar",
+   "area": "Laxminagar",
+   "address": "Laxminagar High School; Laxminagar GP, Rasulpur block"
+  }
+ ],
+ "Jharsuguda": [
+  {
+   "name": "Multipurpose Flood Shelter, Kanakatora",
+   "area": "Kanakatora",
+   "address": "Near Kanaktora Market; Kanaktora GP, Lakhanpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Mahudi",
+   "area": "Mahudi",
+   "address": "Middle of village; Remta GP, Lakhanpur block"
+  }
+ ],
+ "Kalahandi": [
+  {
+   "name": "Multipurpose Flood Shelter, Rasdumer",
+   "area": "Rasdumer",
+   "address": "100mtr away from Rasdumer Prathamika Vidyalaya; Bandigaon GP, Jaipatna block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kutengaon",
+   "area": "Kutengaon",
+   "address": "School premiss; Banijara GP, Junagarh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Balichhada",
+   "area": "Balichhada",
+   "address": "Balilchhada UP School; Kalampur GP, Kalampur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Belkhandi",
+   "area": "Belkhandi",
+   "address": "Near Belkhandi Market; Belkhandi GP, Kesinga block"
+  }
+ ],
+ "Kendrapara": [
+  {
+   "name": "Multipurpose Cyclone Shelter, Badagoan (Kaida Chhaka)",
+   "area": "Badagoan (Kaida Chhaka)",
+   "address": "Near Badagaon High School; Jayachandra Pur GP, Mahakalpada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Manpur (Kanakpur//Gunthal)",
+   "area": "Manpur (Kanakpur//Gunthal)",
+   "address": "Adjancet to Manpur Durga Mandap ( near Manpur UGUP School); Barada-Domanda GP, Rajkanika block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Prasannapur",
+   "area": "Prasannapur",
+   "address": "Starting of the village; Brahmana Sahi GP, Rajnagar block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Bagapatia",
+   "area": "Bagapatia",
+   "address": "Near G.P. office, Satavaya; Gupti GP, Rajnagar block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Rajnagar College, Rajnagar",
+   "area": "Rajnagar College, Rajnagar",
+   "address": "Inside Sri Sri Jagannath College, Rajnagar; Mahinsasura GP, Rajnagar block"
+  }
+ ],
+ "Kendujhar": [
+  {
+   "name": "Multipurpose Flood Shelter, Atta",
+   "area": "Atta",
+   "address": "Adjacent to Rangadhar Smruti Bidyapitha, Atta; Batto GP, Ghasipura block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Ratakana",
+   "area": "Ratakana",
+   "address": "Ratkana UP (ME) School; Aitipur GP, Hatadihi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Karagola",
+   "area": "Karagola",
+   "address": "Karagola U.P.School; Ambo GP, Hatadihi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Habaleswar",
+   "area": "Habaleswar",
+   "address": "Adjoining ot Habaleswar UGME School; Habaleswar GP, Hatadihi block"
+  }
+ ],
+ "Khordha": [
+  {
+   "name": "Multipurpose Flood Shelter, Andilo",
+   "area": "Andilo",
+   "address": "Near DS M.E.School, Balianta; Balianta GP, Balianta block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Endarapal",
+   "area": "Endarapal",
+   "address": "Near School; Satyabhamapur GP, Balianta block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Pubagada",
+   "area": "Pubagada",
+   "address": "Side of High School; Guapur GP, Balipatna block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Garia",
+   "area": "Garia",
+   "address": "Near Garia Primary School; Rajas GP, Balipatna block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Brundabanapur",
+   "area": "Brundabanapur",
+   "address": "Inlside school campus; Bheteswar GP, Banpur block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Gotapalli",
+   "area": "Gotapalli",
+   "address": "Community Land; Kulei GP, Banpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Manikapur",
+   "area": "Manikapur",
+   "address": "Inside School Campus, Manikpur; Tumuraput GP, Banpur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Podadiha",
+   "area": "Podadiha",
+   "address": "Janata High School; Podadiha GP, Begunia block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Sarua",
+   "area": "Sarua",
+   "address": "Bauti Bidyapitha; Sarua GP, Begunia block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Angarapada",
+   "area": "Angarapada",
+   "address": "Near Rajiv Gandhi Sewa Kendra, Angarapada; Angarapada GP, Jatani block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Pandiabila",
+   "area": "Pandiabila",
+   "address": "Near Primary School; Benapanjari GP, Jatani block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Lekhanpur",
+   "area": "Lekhanpur",
+   "address": "Near Primary School; Orabarasingh GP, Khordha block"
+  }
+ ],
+ "Koraput": [
+  {
+   "name": "Multipurpose Flood Shelter, Bhitarbadi",
+   "area": "Bhitarbadi",
+   "address": "Near Primary School; Bodigam GP, Borigumma block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Balia",
+   "area": "Balia",
+   "address": "Near the village road; Balia GP, Jeypore block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Sadaranga",
+   "area": "Sadaranga",
+   "address": "Near Sidhartha High School Sadranga; Sadaranga GP, Kotpad block"
+  }
+ ],
+ "Malkangiri": [
+  {
+   "name": "Multipurpose Flood Shelter, Girikanpalli",
+   "area": "Girikanpalli",
+   "address": "Sevashram School (Community land); Girkanpalli GP, Kalimela block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Badali",
+   "area": "Badali",
+   "address": "Madhubabu Anchalika Mohavidyalaya, Badali; Badali GP, Korukonda block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Dhungiaput",
+   "area": "Dhungiaput",
+   "address": "UGME School, Dhungiaput; Dhungiaput GP, Mathili block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Motu",
+   "area": "Motu",
+   "address": "Near Jaganath Mandir (Community land); Motu GP, Podia block"
+  }
+ ],
+ "Mayurbhanj": [
+  {
+   "name": "Multipurpose Flood Shelter, Rangapani",
+   "area": "Rangapani",
+   "address": "Near rangapani New Govt. High School; Durgapur GP, Badasahi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Baguli",
+   "area": "Baguli",
+   "address": "Near Baguli ashram School; Kochilakhunta GP, Badasahi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Salagan",
+   "area": "Salagan",
+   "address": "Salagan UG ME School; Salagan GP, Badasahi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Deulasahi, Baripada",
+   "area": "Deulasahi, Baripada",
+   "address": "Mahesh UGME School; Ward No.07 GP, Baripada Municipality block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Madhuban, Baripada",
+   "area": "Madhuban, Baripada",
+   "address": "Adjoining to Balangi M.E. School; Ward No.09 GP, Baripada Municipality block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kalimandira Sahi, Baripada",
+   "area": "Kalimandira Sahi, Baripada",
+   "address": "Karawalji ME school; Ward No.13 GP, Baripada Municipality block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Belanpura",
+   "area": "Belanpura",
+   "address": "Near to Belanpur School; Patalipura GP, Betonoti block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Karpada",
+   "area": "Karpada",
+   "address": "Near Karpada UGME School; Pedagodi GP, Kaptipada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Kantapal",
+   "area": "Kantapal",
+   "address": "Kantapal High School; Khandia GP, Shamakhunta block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Bhimtali (Purunapani)",
+   "area": "Bhimtali (Purunapani)",
+   "address": "Panchayat High School, Bhimtali; Bhimtali GP, Udala block"
+  }
+ ],
+ "Nabarangpur": [
+  {
+   "name": "Multipurpose Flood Shelter, Salebidi",
+   "area": "Salebidi",
+   "address": "Near Primary Schoo, Salebidi; Beheramunda GP, Chandahandi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Baghasiuni",
+   "area": "Baghasiuni",
+   "address": "Near RI Office; Baghasiuni GP, Nabarangapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Nabarangpur (Dasarapada Sahi)",
+   "area": "Nabarangpur (Dasarapada Sahi)",
+   "address": "Govt. College, Dasarapada Sahi, Nabarangpur; Nabarangpur Municipality GP, Nabarangapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Pujariguda",
+   "area": "Pujariguda",
+   "address": "Near Pujariguda High School; Pujariguda GP, Nabarangapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Sindhigaon",
+   "area": "Sindhigaon",
+   "address": "Near Sindhigaon High School; Sindhigaon GP, Nabarangapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Mokiya",
+   "area": "Mokiya",
+   "address": "Adjacent to Sashirekha High School, Mokiya; Mokiya GP, Papadahandi block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Beheda",
+   "area": "Beheda",
+   "address": "Adjacent to Siraguda PUP School; Beheda GP, Umerkote block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Batibeda",
+   "area": "Batibeda",
+   "address": "Near NM Centre; Bhamini GP, Umerkote block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Singisari",
+   "area": "Singisari",
+   "address": "Adjacent to SSD High School; Singisari GP, Umerkote block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Umerkote",
+   "area": "Umerkote",
+   "address": "Near NAC High School; Umerkote NAC GP, Umerkote block"
+  }
+ ],
+ "Nayagarh": [
+  {
+   "name": "Multipurpose Flood Shelter, Kalipalli",
+   "area": "Kalipalli",
+   "address": "Near School; Dhanchangada GP, Bhapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Hanumantprasad",
+   "area": "Hanumantprasad",
+   "address": "Infront of UP School; Padmabati GP, Bhapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Madhapur",
+   "area": "Madhapur",
+   "address": "Backside of UP School; Patharchakada GP, Bhapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Wallipur",
+   "area": "Wallipur",
+   "address": "Wallipur Lower Primary School; Belapadapatane GP, Gania block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Sidhamula",
+   "area": "Sidhamula",
+   "address": "Gokulananda Bidyapitha; Sidhamula GP, Khandapada block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Badapandusara",
+   "area": "Badapandusara",
+   "address": "Badapandusar High School; Badapandusara GP, Nayagarh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Natugaon",
+   "area": "Natugaon",
+   "address": "Near Natugaon GP Office; Natugaon GP, Nayagarh block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Bilagoroda",
+   "area": "Bilagoroda",
+   "address": "Bila Goroda Project Primary School; Badagorada GP, Odgaon block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Champapedi",
+   "area": "Champapedi",
+   "address": "G.P.Office Campus; Champapedi GP, Ranapur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Arjunapur",
+   "area": "Arjunapur",
+   "address": "Arjunpur UGSS School; Raipada GP, Ranapur block"
+  }
+ ],
+ "Nuapada": [
+  {
+   "name": "Multipurpose Flood Shelter, Botopali",
+   "area": "Botopali",
+   "address": "Near Pakhare Ghat of Botopali; Bargaon GP, Sinapali block"
+  }
+ ],
+ "Puri": [
+  {
+   "name": "Multipurpose Cyclone Shelter, Satikapuri (Nagochhia Chaka)",
+   "area": "Satikapuri (Nagochhia Chaka)",
+   "address": "Near Satikapuri High School.; Bentapur GP, Brahmagiri block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Brahmania",
+   "area": "Brahmania",
+   "address": "In the last of the village on community land (near GP office & Rejiv Gandhi Seva Kendra); Brahmania GP, Brahmagiri block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Sunakhala",
+   "area": "Sunakhala",
+   "address": "Adjacent to RWSS overhead water tank; Kadua GP, Kanas block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Kurupala",
+   "area": "Kurupala",
+   "address": "Near UP School; Badajhad GP, Krushnaprasad block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Brahmandeo",
+   "area": "Brahmandeo",
+   "address": "Brahmandeo High School; Ramalenka GP, Krushnaprasad block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Nuagaon",
+   "area": "Nuagaon",
+   "address": "Entrance of the village (adjancent village Club); Satapada GP, Krushnaprasad block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Kanheipur",
+   "area": "Kanheipur",
+   "address": "In the middle place of the village (community land); Siala GP, Krushnaprasad block"
+  },
+  {
+   "name": "Multipurpose Cyclone Shelter, Khandighara, Jalapokhari",
+   "area": "Khandighara, Jalapokhari",
+   "address": "Regional Grameswar High School,; Goudakera GP, Puri Sadar block"
+  }
+ ],
+ "Rayagada": [
+  {
+   "name": "Multipurpose Flood Shelter, Kutragada",
+   "area": "Kutragada",
+   "address": "UGME Schoo, Kutragada campus; Kutragada GP, Bissam Cuttack block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Gunupur NAC",
+   "area": "Gunupur NAC",
+   "address": "Near Primary School; Gunupur NAC GP, Gunupur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Hataseskhal",
+   "area": "Hataseskhal",
+   "address": "Primary School; Hataseskhal GP, Rayagada block"
+  }
+ ],
+ "Sambalpur": [
+  {
+   "name": "Multipurpose Flood Shelter, Dhama",
+   "area": "Dhama",
+   "address": "M.P.High School; Dhama GP, Maneswar block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Chounrpur",
+   "area": "Chounrpur",
+   "address": "Nua Jhankarpali U.P.School; Sambalpur Municipality GP, Sambalpur Town (Municipality) block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Unit-4, Binakhandi",
+   "area": "Unit-4, Binakhandi",
+   "address": "Binakhandi UP School; Sambalpur Municipality GP, Sambalpur Town (Municipality) block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Unit-9, Talbhata",
+   "area": "Unit-9, Talbhata",
+   "address": "Samaleswari College; Sambalpur Municipality GP, Sambalpur Town (Municipality) block"
+  }
+ ],
+ "Subarnapur": [
+  {
+   "name": "Multipurpose Flood Shelter, Tikirapada (Subalaya)",
+   "area": "Tikirapada (Subalaya)",
+   "address": "Tikirapara U.P.school; Subalaya GP, Birmaharj Pur block"
+  },
+  {
+   "name": "Multipurpose Flood Shelter, Digsira",
+   "area": "Digsira",
+   "address": "Adjancent to Digisira GP Office,; Digsira GP, Dunguripali block"
+  }
+ ]
+}

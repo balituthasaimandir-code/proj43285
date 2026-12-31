@@ -1,38 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
+import { allowRequest, countHit, readHits } from "../../lib/rateLimit.js";
 
-const WINDOW_MS = 15 * 60 * 1000;
-const publicLimit = new Map();
-const adminLimit = new Map();
-
-function clientIp(request) {
-  return request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-}
-
-function isAllowed(map, key, max) {
-  const now = Date.now();
-  const entry = map.get(key);
-  if (!entry || now - entry.startedAt >= WINDOW_MS) {
-    map.set(key, { startedAt: now, count: 1 });
-    return true;
-  }
-  if (entry.count >= max) return false;
-  entry.count += 1;
-  return true;
-}
-
-function isLimited(map, key, max) {
-  const entry = map.get(key);
-  if (!entry) return false;
-  if (Date.now() - entry.startedAt >= WINDOW_MS) { map.delete(key); return false; }
-  return entry.count >= max;
-}
-
-function recordFailedAdminAttempt(key) {
-  const now = Date.now();
-  const entry = adminLimit.get(key);
-  if (!entry || now - entry.startedAt >= WINDOW_MS) adminLimit.set(key, { startedAt: now, count: 1 });
-  else entry.count += 1;
-}
+const WINDOW_SECONDS = 15 * 60;
 
 function configured() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -64,7 +33,7 @@ async function supabaseRequest(config, path, options = {}) {
 }
 
 export async function POST(request) {
-  if (!isAllowed(publicLimit, clientIp(request), 5)) {
+  if (!(await allowRequest(request, "feedback", 5, WINDOW_SECONDS))) {
     return Response.json({ error: "Please wait a little before sending more feedback." }, { status: 429 });
   }
   const config = configured();
@@ -96,10 +65,8 @@ export async function POST(request) {
 }
 
 export async function GET(request) {
-  const ip = clientIp(request);
-  const limitKey = `get:${ip}`;
-  if (isLimited(adminLimit, limitKey, 10)) return Response.json({ error: "Too many attempts. Please wait and try again." }, { status: 429 });
-  if (!isAdmin(request)) { recordFailedAdminAttempt(limitKey); return Response.json({ error: "Password not accepted." }, { status: 401 }); }
+  if ((await readHits(request, "admin-fail", WINDOW_SECONDS)) >= 10) return Response.json({ error: "Too many attempts. Please wait and try again." }, { status: 429 });
+  if (!isAdmin(request)) { await countHit(request, "admin-fail", WINDOW_SECONDS); return Response.json({ error: "Password not accepted." }, { status: 401 }); }
   const config = configured();
   if (!config) return Response.json({ error: "The private feedback inbox is not configured yet." }, { status: 503 });
 
@@ -122,10 +89,8 @@ export async function GET(request) {
 }
 
 export async function DELETE(request) {
-  const ip = clientIp(request);
-  const limitKey = `delete:${ip}`;
-  if (isLimited(adminLimit, limitKey, 10)) return Response.json({ error: "Too many attempts. Please wait and try again." }, { status: 429 });
-  if (!isAdmin(request)) { recordFailedAdminAttempt(limitKey); return Response.json({ error: "Password not accepted." }, { status: 401 }); }
+  if ((await readHits(request, "admin-fail", WINDOW_SECONDS)) >= 10) return Response.json({ error: "Too many attempts. Please wait and try again." }, { status: 429 });
+  if (!isAdmin(request)) { await countHit(request, "admin-fail", WINDOW_SECONDS); return Response.json({ error: "Password not accepted." }, { status: 401 }); }
   const config = configured();
   if (!config) return Response.json({ error: "The private feedback inbox is not configured yet." }, { status: 503 });
 

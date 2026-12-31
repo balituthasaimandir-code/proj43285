@@ -1,6 +1,6 @@
-const CACHE_NAME = "saferouteplus-offline-v11";
+const CACHE_NAME = "saferouteplus-offline-v14";
 const READY_KEY = "/_offline-pack-ready.json";
-const PUBLIC_FILES = ["/manifest.json", "/saferouteplus-icon.svg", "/saferouteplus.png", "/newappqr.png"];
+const PUBLIC_FILES = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/badge-96.png", "/newappqr.png"];
 const STATIC_PATH = "/_next/static/";
 
 async function precacheApp() {
@@ -15,16 +15,19 @@ async function precacheApp() {
     assets.add(new URL(match[1], self.location.origin).href);
   }
 
-  const stylesheets = [...assets].filter((asset) => asset.includes("/_next/static/css/"));
+  const stylesheets = [...assets].filter((asset) => asset.split("?")[0].endsWith(".css"));
   for (const stylesheet of stylesheets) {
     const response = await fetch(stylesheet);
     if (!response.ok) throw new Error(`Failed to cache ${stylesheet}`);
     const css = await response.clone().text();
     await cache.put(stylesheet, response);
-    for (const match of css.matchAll(/url\(["']?(\/\_next\/static\/[^)'"\s]+)["']?\)/g)) assets.add(new URL(match[1], self.location.origin).href);
+    for (const match of css.matchAll(/url\(["']?([^)'"]+)["']?\)/g)) {
+      const asset = new URL(match[1], new URL(stylesheet, self.location.origin));
+      if (asset.pathname.startsWith(STATIC_PATH)) assets.add(asset.href);
+    }
   }
 
-  const downloads = [...assets].filter((asset) => !asset.includes("/_next/static/css/"));
+  const downloads = [...assets].filter((asset) => !asset.split("?")[0].endsWith(".css"));
   const results = await Promise.allSettled(downloads.map(async (asset) => {
     const response = await fetch(asset);
     if (!response.ok) throw new Error(`Failed to cache ${asset}`);
@@ -77,8 +80,8 @@ self.addEventListener("push", (event) => {
   try { if (event.data) payload = { ...payload, ...event.data.json() }; } catch {}
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: "/saferouteplus-icon.svg",
-    badge: "/saferouteplus-icon.svg",
+    icon: "/icon-192.png",
+    badge: "/badge-96.png",
     tag: payload.tag || "saferouteplus-hazard",
     data: { url: payload.url || "/" },
   }));
@@ -110,12 +113,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate") {
+    // Each page is stored under its own path, so visiting one never replaces the offline SOS screen.
+    const offlinePage = url.pathname === "/" || url.pathname === "/privacy";
     event.respondWith(fetch(event.request).then((response) => {
-      if (response.ok) {
+      if (response.ok && offlinePage) {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+        caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy));
       }
       return response;
-    }).catch(() => caches.match("/")));
+    }).catch(async () => (await caches.match(url.pathname)) || caches.match("/")));
   }
 });

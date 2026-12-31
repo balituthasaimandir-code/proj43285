@@ -7,9 +7,15 @@ export default function InstallApp() {
   const [message, setMessage] = useState("");
   const [online, setOnline] = useState(true);
   const [offlineReady, setOfflineReady] = useState(false);
+  const [installedApp, setInstalledApp] = useState(true); // hidden until we know it is needed
 
   useEffect(() => {
     let mounted = true;
+    // Already inside the installed app, or the app is installed on this phone.
+    let inApp = ["standalone", "fullscreen", "minimal-ui"].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) || navigator.standalone === true || document.referrer.startsWith("android-app://com.saferouteplus.app") || new URLSearchParams(window.location.search).get("source") === "android";
+    try { if (inApp) sessionStorage.setItem("saferoute-in-app", "1"); else inApp = sessionStorage.getItem("saferoute-in-app") === "1"; } catch {}
+    setInstalledApp(inApp);
+    if (!inApp) navigator.getInstalledRelatedApps?.().then((apps) => { if (mounted && apps.length) setInstalledApp(true); }).catch(() => {});
     const checkOfflineReady = () => navigator.serviceWorker?.controller?.postMessage({ type: "CHECK_OFFLINE_READY" });
     const onWorkerMessage = (event) => {
       if (mounted && event.data?.type === "OFFLINE_READY") setOfflineReady(true);
@@ -24,7 +30,7 @@ export default function InstallApp() {
       navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready.then(checkOfflineReady)).catch(() => {});
     }
     const capture = (event) => { event.preventDefault(); setPrompt(event); };
-    const installed = () => { setPrompt(null); setMessage("SafeRoutePlus is installed on this device."); };
+    const installed = () => { setPrompt(null); setInstalledApp(true); };
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", installed);
     window.addEventListener("online", onOnline);
@@ -52,5 +58,5 @@ export default function InstallApp() {
   }
 
   const status = !online ? "Offline mode" : offlineReady ? "Offline ready" : "Preparing offline";
-  return <Localize><div className="install-wrap"><span className={`offline-status ${!online ? "offline" : offlineReady ? "ready" : "preparing"}`} role="status" title={offlineReady ? "SafeRoutePlus is saved on this device for offline use." : "Keep SafeRoutePlus open online until offline files finish downloading."}><span aria-hidden="true"/>{status}</span><button className="install-button" onClick={install}>Install app</button>{message && <p className="install-message" role="status">{message}</p>}</div></Localize>;
+  return <Localize><div className="install-wrap"><span className={`offline-status ${!online ? "offline" : offlineReady ? "ready" : "preparing"}`} role="status" title={offlineReady ? "SafeRoutePlus is saved on this device for offline use." : "Keep SafeRoutePlus open online until offline files finish downloading."}><span aria-hidden="true"/>{status}</span>{!installedApp && <button className="install-button" onClick={install}>Install app</button>}{message && <p className="install-message" role="status">{message}</p>}</div></Localize>;
 }

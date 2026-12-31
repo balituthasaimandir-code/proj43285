@@ -16,3 +16,6 @@ android-wrapper/local.properties
 *.aab
 *.jks
 *.keystore
+keystore.properties
+.env*
+!.env.example

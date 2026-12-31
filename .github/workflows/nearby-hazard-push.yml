@@ -11,6 +11,7 @@ permissions:
 jobs:
   scan-and-notify:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - name: Check nearby hazards and send push notifications
         env:

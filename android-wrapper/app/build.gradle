@@ -23,7 +23,7 @@ plugins {
 def twaManifest = [
     applicationId: 'com.saferouteplus.app',
     hostName: 'saferouteplus.vercel.app', // The domain being opened in the TWA.
-    launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: '/?source=android', // lets the site hide its Install button // The start path for the TWA. Must be relative to the domain.
     name: 'SafeRoutePlus', // The application name.
     launcherName: 'SafeRoutePlus', // The name shown on the Android Launcher.
     themeColor: '#14785B', // The color used for the status bar.
@@ -32,7 +32,7 @@ def twaManifest = [
     navigationColorDark: '#000000', // The color used for the dark navbar.
     navigationDividerColor: '#000000', // The navbar divider color.
     navigationDividerColorDark: '#000000', // The dark navbar divider color.
-    backgroundColor: '#F4F6F3', // The color used for the splash screen background.
+    backgroundColor: '#01392E', // The color used for the splash screen background.
     enableNotifications: true, // Set to true to enable notification delegation.
     // Every shortcut must include the following fields:
     // - name: String that will show up in the shortcut.
@@ -50,6 +50,12 @@ def twaManifest = [
     orientation: 'default',
 ]
 
+// Release signing: create android-wrapper/keystore.properties (ignored by git) with
+// storeFile, storePassword, keyAlias and keyPassword.
+def keystoreProperties = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProperties.load(it) }
+
 android {
     compileSdkVersion 36
     namespace "com.saferouteplus.app"
@@ -57,8 +63,8 @@ android {
         applicationId "com.saferouteplus.app"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 3
-        versionName "3"
+        versionCode 6
+        versionName "6"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -150,9 +156,21 @@ android {
 
         
     }
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
+            shrinkResources true
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
         }
     }
     compileOptions {
@@ -160,7 +178,8 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
     lintOptions {
-        checkReleaseBuilds false
+        checkReleaseBuilds true
+        abortOnError true
     }
 }
 

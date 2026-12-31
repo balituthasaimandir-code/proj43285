@@ -1,3 +1,9 @@
+import { distanceKm, validCoordinates } from "../../lib/geo.js";
+import { allowRequest, tooMany } from "../../lib/rateLimit.js";
+import { getShelters } from "../../lib/shelters.js";
+
+export const maxDuration = 60;
+
 const RADIUS_STEPS = [5000, 10000, 15000, 25000];
 const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
@@ -16,14 +22,6 @@ const FILTERS = {
   fire: ['["amenity"="fire_station"]', '["emergency"="fire_station"]', '["building"="fire_station"]'],
   shelter: ['["amenity"="shelter"]', '["social_facility"="shelter"]', '["emergency"="shelter"]'],
 };
-
-function distanceKm(lat1, lon1, lat2, lon2) {
-  const radians = (value) => (value * Math.PI) / 180;
-  const dLat = radians(lat2 - lat1);
-  const dLon = radians(lon2 - lon1);
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 function normalizedName(name) {
   return String(name || "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -65,7 +63,7 @@ async function getOverpass(query) {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "SafeRoutePlus/1.0 (nearest help search)" },
         body: new URLSearchParams({ data: query }),
-        signal: AbortSignal.timeout(23000),
+        signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error(`Overpass returned ${response.status}`);
       return await response.json();
@@ -114,6 +112,7 @@ async function getAreaFallback(category, areaName, lat, lon, radius) {
 }
 
 export async function GET(request) {
+  if (!(await allowRequest(request, "nearest-help", 60, 600))) return tooMany();
   const params = new URL(request.url).searchParams;
   const category = params.get("type");
   const radius = Number(params.get("radius"));
@@ -131,15 +130,13 @@ export async function GET(request) {
       lat = Number(places[0].lat); lon = Number(places[0].lon);
       if (category === "locate") return Response.json({ origin: { lat, lon }, displayName: places[0].display_name, places: [] });
     }
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return Response.json({ error: "Invalid location" }, { status: 400 });
+    if (!validCoordinates(lat, lon)) return Response.json({ error: "Invalid location" }, { status: 400 });
 
     const query = buildOverpassQuery(category, radius, lat, lon);
     let osmPlaces = [];
-    let overpassRawCount = 0;
     let overpassError = null;
     try {
       const overpassData = await getOverpass(query);
-      overpassRawCount = overpassData.elements?.length || 0;
       osmPlaces = fromOverpass(overpassData, lat, lon, category);
     }
     catch (error) { overpassError = error?.message || "Overpass unavailable"; }
@@ -151,9 +148,17 @@ export async function GET(request) {
       catch (error) { fallbackError = error?.message || "Nominatim unavailable"; }
     }
 
-    const allPlaces = [...osmPlaces, ...fallbackPlaces];
+    let officialPlaces = [];
+    if (category === "shelter") {
+      officialPlaces = (await getShelters()).shelters.flatMap((item) => {
+        if (item.lat == null) return [];
+        const distance = distanceKm(lat, lon, item.lat, item.lon);
+        return distance * 1000 > radius ? [] : [{ id: `osdma-${item.lat}-${item.lon}`, name: `${item.name} (${item.type || "shelter"})`, latitude: item.lat, longitude: item.lon, distanceKm: Math.round(distance * 10) / 10, address: `${item.address}, ${item.district}`, phone: "" }];
+      });
+    }
+    const allPlaces = [...officialPlaces, ...osmPlaces, ...fallbackPlaces];
     const places = mergePlaces(allPlaces).slice(0, 250);
-    console.info("[nearest-help] search", JSON.stringify({ center: { lat, lon }, radiusUsedMeters: radius, apiQuery: query, areaFallbackQuery: areaName ? `${category === "fire" ? "fire station" : category === "police" ? "police station" : category === "shelter" ? "emergency shelter" : "hospital"} near ${areaName}` : null, totalResultsReturned: overpassRawCount + fallbackPlaces.length, overpassRawCount, overpassResultsAfterNameAndCoordinateFilter: osmPlaces.length, fallbackResults: fallbackPlaces.length, resultsAfterDedupSort: places.map(({ name, distanceKm }) => ({ name, distanceKm })), overpassError, fallbackError }));
+    if (overpassError || fallbackError) console.warn("[nearest-help] provider error:", overpassError || fallbackError);
     if (!places.length && overpassError && (!areaName || fallbackError)) throw new Error("Map data unavailable");
     return Response.json({ places, radius, origin: { lat, lon }, total: places.length, attribution: "OpenStreetMap contributors" }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

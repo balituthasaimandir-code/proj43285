@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
-import { pushConfigured, redisCommand } from "../../../lib/pushStore";
+import { validCoordinates } from "../../../lib/geo.js";
+import { getNearbyHazards } from "../../../lib/hazards.js";
+import { pushConfigured, redisCommand } from "../../../lib/pushStore.js";
+import { validPushEndpoint, validSubscription } from "../../../lib/pushSubscription.js";
+import { allowRequest, tooMany } from "../../../lib/rateLimit.js";
 
 export const dynamic = "force-dynamic";
 
@@ -8,23 +12,21 @@ function subscriptionId(endpoint) {
 }
 
 export async function POST(request) {
+  if (!(await allowRequest(request, "subscribe", 10, 600))) return tooMany();
   if (!pushConfigured()) return Response.json({ error: "Background push is not configured yet." }, { status: 503 });
   try {
-    const { subscription, latitude, longitude } = await request.json();
-    if (!subscription?.endpoint?.startsWith("https://") || !subscription.keys?.p256dh || !subscription.keys?.auth || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    const body = await request.json();
+    const { subscription } = body;
+    if (!validSubscription(subscription) || !validCoordinates(body.latitude, body.longitude)) {
       return Response.json({ error: "A valid push subscription and location are required." }, { status: 400 });
     }
+    // About 1 km precision is enough for a 500 km radius.
+    const latitude = Math.round(body.latitude * 100) / 100;
+    const longitude = Math.round(body.longitude * 100) / 100;
     const id = subscriptionId(subscription.endpoint);
     let knownEventIds = null;
-    try {
-      const origin = process.env.APP_BASE_URL || "https://saferouteplus.vercel.app";
-      const params = new URLSearchParams({ lat: latitude, lon: longitude, radius: "500" });
-      const response = await fetch(`${origin}/api/nearby?${params}`, { cache: "no-store" });
-      if (response.ok) {
-        const data = await response.json();
-        knownEventIds = (data.events || []).map((event) => event.id);
-      }
-    } catch {}
+    try { knownEventIds = (await getNearbyHazards({ latitude, longitude, radiusKm: 500 })).events.map((event) => event.id); }
+    catch {}
     const record = { subscription, latitude, longitude, radiusKm: 500, knownEventIds, createdAt: new Date().toISOString() };
     await redisCommand(["SET", `saferoute:push:sub:${id}`, JSON.stringify(record)]);
     await redisCommand(["SADD", "saferoute:push:subscriptions", id]);
@@ -35,10 +37,11 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  if (!(await allowRequest(request, "unsubscribe", 20, 600))) return tooMany();
   if (!pushConfigured()) return Response.json({ ok: true });
   try {
     const { endpoint } = await request.json();
-    if (!endpoint?.startsWith("https://")) return Response.json({ error: "A valid subscription endpoint is required." }, { status: 400 });
+    if (!validPushEndpoint(endpoint)) return Response.json({ error: "A valid subscription endpoint is required." }, { status: 400 });
     const id = subscriptionId(endpoint);
     await Promise.all([
       redisCommand(["DEL", `saferoute:push:sub:${id}`]),

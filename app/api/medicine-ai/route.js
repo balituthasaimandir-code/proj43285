@@ -1,27 +1,12 @@
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 4;
-const MAX_IMAGE_LENGTH = 1_400_000;
-const requestWindows = new Map();
+import { allowRequest, tooMany } from "../../lib/rateLimit.js";
 
-function allowRequest(request) {
-  const address = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const now = Date.now();
-  const previous = requestWindows.get(address);
-  if (!previous || now - previous.startedAt >= WINDOW_MS) {
-    requestWindows.set(address, { startedAt: now, count: 1 });
-    return true;
-  }
-  if (previous.count >= MAX_REQUESTS) return false;
-  previous.count += 1;
-  return true;
-}
+const MAX_IMAGE_LENGTH = 1_400_000;
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 
 const PHOTO_NOT_CLEAR = "Photo is not clear. Please take a clear photo again.";
 
 export async function POST(request) {
-  if (!allowRequest(request)) {
-    return Response.json({ code: "RATE_LIMITED" }, { status: 429 });
-  }
+  if (!(await allowRequest(request, "medicine", 4, 600))) return tooMany();
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return Response.json({ code: "MEDICINE_AI_UNAVAILABLE" }, { status: 503 });
@@ -50,7 +35,7 @@ Safety rules: never state, repeat, translate, calculate, suggest, or confirm a d
   }
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
       method: "POST",
       headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -65,7 +50,7 @@ Safety rules: never state, repeat, translate, calculate, suggest, or confirm a d
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("Medicine AI provider request failed:", response.status);
-      return Response.json({ code: image ? "PHOTO_NOT_CLEAR" : "MEDICINE_AI_UNAVAILABLE" }, { status: 502 });
+      return Response.json({ code: "MEDICINE_AI_UNAVAILABLE" }, { status: 502 });
     }
     const answer = (data.candidates || []).flatMap((candidate) => candidate.content?.parts || []).map((part) => part.text || "").join("\n").trim();
     if (!answer || (image && answer.includes("PHOTO_NOT_CLEAR"))) {
@@ -74,6 +59,6 @@ Safety rules: never state, repeat, translate, calculate, suggest, or confirm a d
     return Response.json({ answer }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Medicine AI connection failed:", error?.name || "Error");
-    return Response.json({ code: image ? "PHOTO_NOT_CLEAR" : "MEDICINE_AI_UNAVAILABLE" }, { status: 502 });
+    return Response.json({ code: "MEDICINE_AI_UNAVAILABLE" }, { status: 502 });
   }
 }
