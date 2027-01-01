@@ -104,6 +104,9 @@ function mergeShelters(official) {
   });
 }
 
+// Demo entries for districts with no official record. Shown only on request, never with directions.
+const SAMPLES = ["School", "Community Hall", "Cyclone Shelter"].map((kind, index) => ({ name: `Sample ${kind} ${index + 1}`, address: `Example address ${index + 1}` }));
+
 const EXTRA_COPY = {
   en: { near: "Shelters near me", locating: "Finding your location…", denied: "Location is not available. Choose a district instead.", nearest: "Nearest shelters to you (straight-line distance)", km: "km away", more: "Show more", type: "Type", updated: "List updated", note: "Locations from official government lists. A listing does not confirm that a shelter is open now." },
   hi: { near: "मेरे पास के आश्रय", locating: "आपकी लोकेशन खोज रहे हैं…", denied: "लोकेशन उपलब्ध नहीं है। जिला चुनें।", nearest: "आपके सबसे नज़दीकी आश्रय (सीधी दूरी)", km: "किमी दूर", more: "और दिखाएँ", type: "प्रकार", updated: "सूची अपडेट", note: "ये स्थान सरकारी सूचियों से हैं। सूची में होने का मतलब यह नहीं कि आश्रय अभी खुला है।" },
@@ -122,6 +125,7 @@ export default function ShelterList({ language = "en" }) {
   const [origin, setOrigin] = useState(null);
   const [locationState, setLocationState] = useState("idle");
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [demo, setDemo] = useState(false);
   const extra = EXTRA_COPY[language] || EXTRA_COPY.en;
 
   useEffect(() => {
@@ -146,7 +150,7 @@ export default function ShelterList({ language = "en" }) {
     if (!origin) return matches;
     return matches.filter((item) => item.lat != null).map((item) => ({ ...item, distance: distanceKm(origin.lat, origin.lon, item.lat, item.lon) })).sort((a, b) => a.distance - b.distance);
   }, [inDistrict, query, origin]);
-  useEffect(() => setShown(PAGE_SIZE), [district, query, origin]);
+  useEffect(() => { setShown(PAGE_SIZE); setDemo(false); }, [district, query, origin]);
 
   function findNearMe() {
     if (!navigator.geolocation) { setLocationState("denied"); return; }
@@ -167,7 +171,16 @@ export default function ShelterList({ language = "en" }) {
     </select>
     <label className="shelter-label" htmlFor="shelter-search">{copy.search}</label>
     <input id="shelter-search" className="shelter-input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={copy.placeholder}/>
-    {!district && !query.trim() && !origin ? <p className="shelter-empty">{copy.noDistrict}</p> : district && inDistrict.length === 0 ? <p className="shelter-empty">{copy.upcoming.replace("{district}", district)}</p> : records.length === 0 ? <p className="shelter-empty">{copy.none}</p> : <>
+    {!district && !query.trim() && !origin ? <p className="shelter-empty">{copy.noDistrict}</p> : district && inDistrict.length === 0 ? <>
+      <p className="shelter-empty">{copy.upcoming.replace("{district}", district)}</p>
+      <button type="button" className="ghost" onClick={() => setDemo(!demo)}>{demo ? "Hide sample entries" : "Show sample entries (demo)"}</button>
+      {demo && <div className="shelter-cards">{SAMPLES.map((item) => <article className="shelter-card shelter-sample" key={item.name}>
+        <p className="shelter-warning"><strong>SAMPLE DATA: not a real shelter. Do not travel here. Call 1070 / 112.</strong></p>
+        <h3>{item.name}</h3>
+        <p><strong>{copy.district}:</strong> {district}</p>
+        <p><strong>{copy.address}:</strong> {item.address}</p>
+      </article>)}</div>}
+    </> : records.length === 0 ? <p className="shelter-empty">{copy.none}</p> : <>
       <p className="shelter-count">{origin ? extra.nearest : `${records.length} ${copy.results}`} · {extra.updated}: {new Date(data.updatedAt).toLocaleDateString()}</p>
       <div className="shelter-cards">{records.slice(0, shown).map((item) => {
         const destination = encodeURIComponent(item.lat != null ? `${item.lat},${item.lon}` : `${item.name}, ${item.address}, Odisha`);

@@ -361,3 +361,4 @@ img.brand-icon, img.about-mark { padding: 0; background: none; object-fit: conta
 .feedback-form button[type="submit"]:disabled { opacity: .5; cursor: default; }
 
 .shelter-near { width: 100%; min-height: 3rem; margin: .5rem 0 1rem; border: 0; border-radius: .75rem; background: #14785b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.shelter-sample { border: 2px dashed #b45309; }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "saferouteplus-offline-v14";
+const CACHE_NAME = "saferouteplus-offline-v15";
 const READY_KEY = "/_offline-pack-ready.json";
 const PUBLIC_FILES = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/badge-96.png", "/newappqr.png"];
 const STATIC_PATH = "/_next/static/";
